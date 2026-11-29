@@ -1,3 +1,10 @@
+# Skills & AI Agent configurations
+.skill
+.skill/
+.skills
+.skills/
+skills/
+
 # Logs
 logs
 *.log
