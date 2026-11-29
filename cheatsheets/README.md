@@ -6,29 +6,42 @@
 
 ## 📚 Categorized Cheat Sheets
 
-For in-depth references, code blocks, and architectural choices, visit the categorized sheets:
+For in-depth references, code blocks, and architectural choices, explore the categorized sheets grouped by engineering domain:
+
+### 🗄️ Distributed Systems, Databases & Backend Architecture
 
 - 🧱 **[Backend & System Design Fundamentals](Backend_System_Design_Fundamentals.md)**: Master reference covering what each concept solves, why it's needed, and when to use it across Database & Consistency (Indexing, ACID, Isolation levels, Optimistic/Pessimistic locking, Race conditions), Scalability (LB, Rate limiting, Caching, Scaling paths), Async Reliability (Message queues, Idempotency, Fault tolerance, Backoff & jitter, Circuit breakers, Observability), OS Primitives (Process vs Thread, Thread pools), and API Communication (Simplex/Half/Full-Duplex, Pagination, REST, WebSockets, SSE, CDN).
 - 🗄️⚡ **[Database Scaling Architecture Master Cheatsheet](Database_Scaling_Cheatsheet.md)**: Complete guide to scaling databases (Structured vs. Non-Structured SQL/NoSQL showdown, Indexing, Query Optimization, Connection Pooling, Sharding, Read Replicas, Materialized Views, CQRS, Functional Domain Split, Table Partitioning, Redis Caching, CDC & Write Buffering, Distributed SQL), animations, pros & cons, trade-offs, and scaling ladder.
 - 🗄️ **[Database Decisions & Architectures](dbdecision.md)**: A structured framework for choosing databases, selection matrix, case studies, and interview design flows.
 - 🛡️ **[Rate Limiting & Deadlocks Master Cheatsheet](RateLimiting_and_Deadlocks.md)**: Distributed rate limiting algorithms, Redis Lua scripts, horizontal vs vertical scaling, fail-open/closed fallback strategies, Coffman conditions, ABBA mutex code fix, and deadlock prevention.
 - ⚖️ **[Load Balancing Algorithms & Architectures](Load_Balancing_Algorithms.md)**: Frontend client-side balancing, Web Worker thread pools, GeoDNS & BGP Anycast, L4 vs L7, HTTP/2 & gRPC single-connection trap, Round Robin, Least Connections, Consistent Hashing (V-Nodes), Power of Two Choices (P2C), and Maglev.
-- 🌳 **[Document Object Model (DOM)](DOM.md)**: Live vs Static collections, Shadow DOM, Event delegation, element metrics, and optimization paths.
-- 🧪 **[Periodic Table of HTML Elements](https://blog.alena.rocks/en/artifacts/html-elements/)**: Interactive periodic table covering all 115 HTML Living Standard elements categorized across 11 spec sections with void elements and MDN documentation links.
-- 🎨 **[CSS Object Model (CSSOM)](CSSOM.md)**: Critical Rendering Path, inline vs computed styles, CSS variables, performance optimizations, and Font metrics (Ascenders / Descenders).
-- 📐 **[CSS Units & Sizing Master Guide](cssUnits.md)**: Exhaustive breakdown of absolute (`px`, `pt`), relative (`rem`, `em`, `ch`, `lh`), viewport (`vw`, `vh`, `dvh`, `svh`), and container query units (`cqi`, `cqw`).
-- 🌐🔗 **[How the Web Works: High-Level](web.md)**: Visual 17-step web touchpoints flow, browser pre-checks, and Critical Rendering Path (CRP) maps.
-- ⚙️ **[WebAssembly (WASM) & Web SDK](webassembly-web-sdk.md)**: WASM compilation, Memory Grow trapping, Workers integration, multithreading isolation, public SDK design, loading snippet queues, and storage partitioning.
-- ⚛️ **[React Core & Component State Patterns](ReactInternals/index.md)**: React Hooks, rendering lifecycle, and the loading/success/error/empty 4-state component pattern.
-- 🔀 **[React Router](ReactInternals/index.md)**: Navigation, search params, loaders/actions, and safe usage of `useMatch`.
+- 📄 **[API Pagination Architecture (Offset vs. Keyset vs. Cursor)](pagination.md)**: Complete guide covering Limit/Offset vs. Keyset/Cursor, $O(N)$ deep paging trap, $O(1)$ index seeks, compound Base64 tokens, GraphQL Relay spec, and 60 FPS infinite scroll client caching.
+- 🚀 **[System Scalability & Performance Blueprint](Scalability.md)**: Throughput vs Latency golden signals, horizontal vs vertical scaling, read/write database scaling, SLA/SLO/SLI nines, rate limiting algorithms, and consistent hashing rings.
+
+### ⚛️ Frontend Architecture, State & React Internals
+
 - 💾 **[State Management](state-management.md)**: 5 State Buckets, Execution Lifecycles & Pipelines (`useState`, `useReducer`, RTK Thunk, Redux-Saga, Zustand, MobX, XState v5/v6 Actor Model) with Mermaid sequence diagrams, complete API references, and "Which & When to Use" decision tree matrix.
 - ⚡ **[Advanced State Architecture & Production Patterns](state-management-advanced.md)**: Atomic state & Signals (Jotai, Solid), Form state engineering (React Hook Form + Zod, 60fps input lag fix), Optimistic UI updates with rollback, Offline Outbox pattern, Cross-Tab synchronization (`BroadcastChannel`), SSR hydration safety (`useSyncExternalStore`), and top 5 performance traps.
-- 📦 **[Package Managers, Monorepos & Workspace Architecture](package-managers.md)**: `pnpm` vs `yarn` vs `npm` hierarchy, Content-Addressable Storage (CAS), Phantom Dependencies, Corepack zero-install toolchains, pnpm workspaces (`workspace:*`), and Monorepo build orchestrators (**Turborepo vs Nx**).
-- 📄 **[API Pagination Architecture (Offset vs. Keyset vs. Cursor)](pagination.md)**: Complete guide covering Limit/Offset vs. Keyset/Cursor, $O(N)$ deep paging trap, $O(1)$ index seeks, compound Base64 tokens, GraphQL Relay spec, and 60 FPS infinite scroll client caching.
-- 📘 **[TypeScript & Typings](typescript.md)**: Types vs Interfaces, enum alternatives, utility types, and React prop/event integration.
+- ⚛️ **[React Core & Component State Patterns](ReactInternals/index.md)**: React Hooks, rendering lifecycle, and the loading/success/error/empty 4-state component pattern.
+- 🔀 **[React Router](ReactInternals/index.md)**: Navigation, search params, loaders/actions, and safe usage of `useMatch`.
+- ⚡ **[Evolution of React](evolutionReact.md)**: Historical architectural progression from Create-Class and Class Components to React Hooks, Concurrent Fiber, Selective Hydration, and React Server Components (RSC).
+- 🏢 **[Frontend Architecture & Scaling](Architecture_Scaling.md)**: Technical and organizational scaling, rendering strategies (CSR, SSR, SSG, ISR), `"use client"` nuances, state density, and scalable testing.
+- 🧩 **[Micro-Frontends Architecture](MicroFrontends.md)**: Module Federation, runtime vs build-time integration, cross-MFE state sharing, CSS isolation, and independent deployment versioning.
 - 🏗️ **[Architecture & Performance](architecture.md)**: State ownership, concurrency patterns, virtualization, traps, and staff-level design questions.
+- 📘 **[TypeScript & Typings](typescript.md)**: Types vs Interfaces, enum alternatives, utility types, and React prop/event integration.
+
+### 🌐 Networking, Web APIs & Runtime Offloading
+
+- 📡 **[HTTP Headers & Status Codes Master Cheatsheet](Headers.md)**: The 12 headers worth knowing (`Authorization`, `Content-Type`, `Accept`, `Cache-Control`, `ETag`, `If-None-Match`, `Location`, `Retry-After`, `Idempotency-Key`, `traceparent`, `Set-Cookie`, `Content-Encoding`), the Fab 5 security/caching headers (`Vary`, `HSTS`, `CSP`, `Origin`/CORS, `Upgrade`), and complete 1xx–5xx status code decision trees.
+- 🌐🔗 **[How the Web Works: High-Level](web.md)**: Visual 17-step web touchpoints flow, browser pre-checks, and Critical Rendering Path (CRP) maps.
+- 👷 **[Web Workers & Service Workers](service-workers-and-web-workers.md)**: Dedicated & Shared Workers, Service Worker lifecycle, Caching strategies, Structured Clone vs Transferable Objects, and Background Sync.
+- 📱 **[Progressive Web Applications (PWA)](PWA_Application.md)**: Web App Manifest, Installability lifecycle (`beforeinstallprompt`), App Shell & PRPL, Offline Outbox Sync, and Project Fugu Hardware APIs.
+- ⚙️ **[WebAssembly (WASM) & Web SDK](webassembly-web-sdk.md)**: WASM compilation, Memory Grow trapping, Workers integration, multithreading isolation, public SDK design, loading snippet queues, and storage partitioning.
 - 🌐 **[Browser Object Model (BOM)](BOM.md)**: Window execution, location controls, screen boundaries, and cross-tab communication.
-- 🧹 **[Clean Code Guidelines](cleancode.md)**: SOLID principles, code smells, UI separation of concerns, and clean async state management.
+- 🖥️ **[Browser, Build & Networking](Browser_Build_Networking.md)**: Module bundlers (Vite, Webpack, Rollup), tree-shaking, code-splitting, critical rendering path, and HTTP/2 multiplexing.
+
+### 🎨 CSS, Layout Engines & Accessibility (a11y)
+
 - 🎨 **[CSS Hub & Modular Architecture](css/index.md)**: Master index of modular CSS sheets:
   - 📐 [01. CSS Units & Values](css/01_css_units_and_values.md) — Relative (`rem`, `em`, `ch`, `lh`), Viewport (`dvh`, `svh`), Container (`cqi`), Absolute (`px`, `pt`, `fr`).
   - 📱 [02. Responsive Design & Media Queries](css/02_responsive_design_and_media_queries.md) — Media types, Range comparison syntax, 5-device Breakpoint Matrix, Mobile-First, Fluid `clamp()`.
@@ -40,33 +53,37 @@ For in-depth references, code blocks, and architectural choices, visit the categ
   - 🧩 [08. Layout & Box Model Mechanics Q&A](css/08_qa_layout_and_box_model_mechanics.md) — Grid RAM clamp, `100%` + margin overflow paradox, vertical % margin width dependency, Subgrid, `100vw` desktop scrollbar bug.
   - 📐 [09. Units, Viewports & Container Queries Q&A](css/09_qa_units_viewports_and_container_queries.md) — Container query fallback (`svi`/`svw`), `cqi` vs `cqw`, container pitfalls, `sign()` conditional radius, DPR, `100dvh` vs `100svh`, `rem` vs `em`.
   - 🚀 [10. Modern Features, Animations & Fallbacks Q&A](css/10_qa_modern_features_animations_and_fallbacks.md) — `offset-path: border-box`, `sibling-index()`, `:user-invalid`, `oklch()`, modern CSS feature adoption framework, scroll-driven entry persistence (`forwards`).
+- 📐 **[CSS Units & Sizing Master Guide](cssUnits.md)**: Exhaustive breakdown of absolute (`px`, `pt`), relative (`rem`, `em`, `ch`, `lh`), viewport (`vw`, `vh`, `dvh`, `svh`), and container query units (`cqi`, `cqw`).
+- 🎨 **[CSS Object Model (CSSOM)](CSSOM.md)**: Critical Rendering Path, inline vs computed styles, CSS variables, performance optimizations, and Font metrics (Ascenders / Descenders).
+- 🌳 **[Document Object Model (DOM)](DOM.md)**: Live vs Static collections, Shadow DOM, Event delegation, element metrics, and optimization paths.
+- 🧪 **[Periodic Table of HTML Elements](https://blog.alena.rocks/en/artifacts/html-elements/)**: Interactive periodic table covering all 115 HTML Living Standard elements categorized across 11 spec sections with void elements and MDN documentation links.
 - ♿ **[Web Accessibility (a11y) & WCAG Architectural Guide](WCAG_Accessibility.md)**: WCAG 2.1/2.2 compliance, POUR principles, ARIA rules, accessible design patterns, focus management, SPA route announcer, and Staff/Architect interview grill.
-- ⚙️ **[ESLint Master Configuration & Architecture Cheatsheet](eslint.md)**: Enterprise ESLint setup, Strict a11y, TypeScript type-checked rules, React Compiler, Storybook CSF3, i18n FormatJS, security, testing queries, and Flat/Legacy config templates.
-- 🛡️ **[Security Architecture Interview Grill](Security_Architect.md)**: SDE-1 to Staff/Architect security concepts, OAuth2/OIDC, CSRF/XSS, CSP, IDOR, Zero Trust, and secure system design.
 - ⚡ **[Performance Optimization](Performance_Optimization.md)**: Core Web Vitals, browser rendering performance, bundle splitting, memory leak debugging, and network optimization.
-- 🔍 **[Regular Expressions (RegEx)](regex.md)**: Match patterns, character classes, quantifiers, lookarounds, logic flow engine, and performance tips.
-- 👷 **[Web Workers & Service Workers](service-workers-and-web-workers.md)**: Dedicated & Shared Workers, Service Worker lifecycle, Caching strategies, Structured Clone vs Transferable Objects, and Background Sync.
-- 📱 **[Progressive Web Applications (PWA)](PWA_Application.md)**: Web App Manifest, Installability lifecycle (`beforeinstallprompt`), App Shell & PRPL, Offline Outbox Sync, and Project Fugu Hardware APIs.
-- 🤖 **[AI, GenAI & Agentic Systems Engineering Cheatsheet](AI_Engineering_Cheatsheet.md)**: Evolution from chatbots to agents, AI a11y, SDLC lifecycle, LLMs, tokens, chunking, context windows, embeddings, Vector DBs, RAG, tool calling, structured outputs, agentic loops, rules (`CLAUDE.md`, `GEMINI.md`, `SKILL.md`), MCP, and safety guardrails.
+
+### 🛡️ Security, Payments & Hardware Operations
+
+- 🛡️ **[Security Architecture Interview Grill](Security_Architect.md)**: SDE-1 to Staff/Architect security concepts, OAuth2/OIDC, CSRF/XSS, CSP, IDOR, Zero Trust, and secure system design.
 - 💳 **[Payment Architecture Part 1: Hardware, Terminal & Network Switching](Payment_Card_ATM_Voucher_Part1_Hardware_and_Switching.md)**: Physical interfaces (Magstripe Track 1/2, EMV Chip, NFC Tap, Tokenization/DPAN), ISO 8583 / ISO 20022 messaging, Dual-Message vs Single-Message clearing, ATM cash withdrawal & reversal mechanics, and Closed-Loop vs Open-Loop gift card architectures with comprehensive Mermaid diagrams.
 - 💳 **[Payment Architecture Part 2: Software, Subscriptions & Operations](Payment_Card_ATM_Voucher_Part2_Software_and_Operations.md)**: PAN & BIN anatomy, 4 distinct CVV flavors (CVV1, CVV2, iCVV, dCVV), Frontend Hosted Fields & client Luhn Mod-10, Backend idempotency & signed webhooks, 3DS2 frictionless/challenge flows, chargeback disputes, offline in-flight Store-and-Forward (SAF), and Auto-Debit Subscriptions (CIT vs. MIT, Visa VAU/Mastercard ABU).
-- 📡 **[HTTP Headers & Status Codes Master Cheatsheet](Headers.md)**: The 12 headers worth knowing (`Authorization`, `Content-Type`, `Accept`, `Cache-Control`, `ETag`, `If-None-Match`, `Location`, `Retry-After`, `Idempotency-Key`, `traceparent`, `Set-Cookie`, `Content-Encoding`), the Fab 5 security/caching headers (`Vary`, `HSTS`, `CSP`, `Origin`/CORS, `Upgrade`), and complete 1xx–5xx status code decision trees.
-- 🚀 **[System Scalability & Performance Blueprint](Scalability.md)**: Throughput vs Latency golden signals, horizontal vs vertical scaling, read/write database scaling, SLA/SLO/SLI nines, rate limiting algorithms, and consistent hashing rings.
-- 🏢 **[Frontend Architecture & Scaling](Architecture_Scaling.md)**: Technical and organizational scaling, rendering strategies (CSR, SSR, SSG, ISR), `"use client"` nuances, state density, and scalable testing.
-- 🧩 **[Micro-Frontends Architecture](MicroFrontends.md)**: Module Federation, runtime vs build-time integration, cross-MFE state sharing, CSS isolation, and independent deployment versioning.
+
+### 🛠️ Quality Engineering, Tooling & Interview Preparation
+
+- 🤖 **[AI, GenAI & Agentic Systems Engineering Cheatsheet](AI_Engineering_Cheatsheet.md)**: Evolution from chatbots to agents, AI a11y, SDLC lifecycle, LLMs, tokens, chunking, context windows, embeddings, Vector DBs, RAG, tool calling, structured outputs, agentic loops, rules (`CLAUDE.md`, `GEMINI.md`, `SKILL.md`), MCP, and safety guardrails.
+- 🏛️ **[Core Engineering Pillars & Senior Developer Competency Guide](Core_Engineering_Pillars.md)**: The 12 fundamental engineering pillars (Heap vs Stack, Closures, V8 Garbage Collection, Event Loop, HTTP/3 & Networking, NDJSON streaming, Zod runtime API validation, Core Web Vitals, a11y, i18n, Security, and Resilient Error Handling).
+- ⚙️ **[ESLint Master Configuration & Architecture Cheatsheet](eslint.md)**: Enterprise ESLint setup, Strict a11y, TypeScript type-checked rules, React Compiler, Storybook CSF3, i18n FormatJS, security, testing queries, and Flat/Legacy config templates.
+- 📦 **[Package Managers, Monorepos & Workspace Architecture](package-managers.md)**: `pnpm` vs `yarn` vs `npm` hierarchy, Content-Addressable Storage (CAS), Phantom Dependencies, Corepack zero-install toolchains, pnpm workspaces (`workspace:*`), and Monorepo build orchestrators (**Turborepo vs Nx**).
 - 🎨 **[Design Patterns (GoF)](Design_Patterns.md)**: Creational (Factory, Singleton, Builder), Structural (Adapter, Decorator, Facade), and Behavioral (Observer, Strategy, Command, State) patterns with TypeScript code implementations.
+- 🧹 **[Clean Code Guidelines](cleancode.md)**: SOLID principles, code smells, UI separation of concerns, and clean async state management.
 - 💻 **[Machine Coding Preparation Guide](machine_code.md)**: 90-minute live coding execution blueprint, structural separation of concerns, state management scaffolds, and edge-case handling.
-- 🖥️ **[Browser, Build & Networking](Browser_Build_Networking.md)**: Module bundlers (Vite, Webpack, Rollup), tree-shaking, code-splitting, critical rendering path, and HTTP/2 multiplexing.
-- 📊 **[Console Master Cheatsheet](Console_Master_Cheatsheet.md)**: Advanced Chrome DevTools console APIs (`console.table`, `console.time`, `console.group`, `console.profile`), heap snapshot triggers, and telemetry debugging.
 - 🌿 **[Git Internals & Architecture](Git.md)**: Directed Acyclic Graph (DAG), blob/tree/commit objects, fast-forward vs three-way merges, interactive rebase, and conflict resolution mechanics.
 - 🔍 **[Git Pre-Read Analysis](Git%20Pre-Read%20Analysis.md)**: Commit history heuristics, identifying architectural churn hotspots, and tracking code stability.
+- ⌨️ **[Terminal & CLI Mastery Cheatsheet](terminal.md)**: Unix shell productivity, process inspection (`lsof`, `kill`, `ps`), piping, curl diagnostics, and workflow shortcuts.
+- 📊 **[Console Master Cheatsheet](Console_Master_Cheatsheet.md)**: Advanced Chrome DevTools console APIs (`console.table`, `console.time`, `console.group`, `console.profile`), heap snapshot triggers, and telemetry debugging.
 - 🎯 **[Senior & Staff Interviewer Reference](Interviewer_Reference.md)**: Comprehensive evaluation rubrics, candidate signal detection (Junior vs Senior vs Staff), and grading frameworks across security, state, and scaling.
 - ❓ **[System Design & Architecture Questions Bank](ques.md)**: High-frequency system design interview scenarios, trade-off breakdowns, and failure mode grill questions.
-- ⚡ **[Evolution of React](evolutionReact.md)**: Historical architectural progression from Create-Class and Class Components to React Hooks, Concurrent Fiber, Selective Hydration, and React Server Components (RSC).
-- ⌨️ **[Terminal & CLI Mastery Cheatsheet](terminal.md)**: Unix shell productivity, process inspection (`lsof`, `kill`, `ps`), piping, curl diagnostics, and workflow shortcuts.
+- 🔍 **[Regular Expressions (RegEx)](regex.md)**: Match patterns, character classes, quantifiers, lookarounds, logic flow engine, and performance tips.
 - 📖 **[Tech Acronyms Dictionary](tech-acronyms.md)**: Comprehensive industry dictionary covering networking, security, distributed systems, and frontend terminology.
 - 💡 **[Miscellaneous System Design & Frontend Edge Cases](Misc.md)**: Edge cases, memory retention patterns, browser sandbox boundaries, and rare interview scenarios.
-- 🏛️ **[Core Engineering Pillars & Senior Developer Competency Guide](Core_Engineering_Pillars.md)**: The 12 fundamental engineering pillars (Heap vs Stack, Closures, V8 Garbage Collection, Event Loop, HTTP/3 & Networking, NDJSON streaming, Zod runtime API validation, Core Web Vitals, a11y, i18n, Security, and Resilient Error Handling).
 
 ---
 
