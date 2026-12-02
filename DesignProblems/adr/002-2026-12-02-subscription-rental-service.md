@@ -198,6 +198,17 @@ flowchart LR
     Redis -->|"T = 0 Expired"| Grace["2m Grace Overlay<br/>Stop Stream if Unpaid"]
 ```
 
+### 4.3. DRM Control (Widevine, FairPlay, PlayReady)
+
+CDN video segments are encrypted. The player must request a decryption key from the **Playback and DRM Gateway** before playback starts.
+
+| Control | Mechanism |
+| :--- | :--- |
+| **Pass Validation** | The gateway checks `ent:pass:{passId}` in Redis (`< 20ms`) to verify pass status and content scope before it issues a key. |
+| **Single-Stream Lock** | `lock:stream:{passId}` binds the license to `1` active `deviceId`. A second device either blocks or evicts the first session. |
+| **Mid-Stream Expiry** | The gateway rotates keys every `5` minutes and checks `60s` heartbeats. At `T = 0` or `REVOKED`, key renewal stops and playback halts. |
+| **Anti-Piracy** | Hardware DRM blocks screen recording and disables offline downloads on rented passes. |
+
 ---
 
 ## Chunk 5: Database Schema, ER Diagram, and API Contracts
