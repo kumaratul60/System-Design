@@ -18,3 +18,4 @@ All ADR documents must follow this naming convention:
 | ID | Date | Title | Status | Link |
 | :---: | :---: | :--- | :---: | :--- |
 | **001** | 2026-11-22 | Hotstar Ad Clickstream Aggregator Architecture | **PROPOSED** | [001-2026-11-22-clickstream-aggregator.md](001-2026-11-22-clickstream-aggregator.md) |
+| **002** | 2026-12-02 | OTT Subscription Rental and Pass-Sharing Service | **PROPOSED** | [002-2026-12-02-subscription-rental-service.md](002-2026-12-02-subscription-rental-service.md) |
