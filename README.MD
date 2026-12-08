@@ -9,7 +9,6 @@ A comprehensive repository for exploring, implementing, and documenting core Sys
 - [System Design \& Architecture Laboratory](#system-design--architecture-laboratory)
   - [Table of Contents](#table-of-contents)
   - [Project Structure](#project-structure)
-  - [Prep](#prep)
   - [🚀 Key Modules](#-key-modules)
     - [1. Infrastructure \& Observability](#1-infrastructure--observability)
     - [2. Logging \& Monitoring](#2-logging--monitoring)
@@ -34,116 +33,23 @@ A comprehensive repository for exploring, implementing, and documenting core Sys
 
 ## Project Structure
 
-```text
-├── Infrastructure/             # Traffic routing & Observability
-├── Logging-Monitoring/         # Telemetry, Log Collection & Monitoring
-│   ├── CorrelationID/           # Distributed tracing & Correlation ID setup
-│   └── Logging_Monitoring_QA.md # 17 Core Logging & Monitoring Q&A Guide
-├── Database&Caching/           # Distributed & Client-side Storage & Caching
-│   ├── apiCaching/             # Client-side heap caches & fetch policies
-│   ├── cookie/                 # Secure cookie policies & transmission
-│   ├── httpCaching/            # Browser network caching & validation
-│   ├── indexeddb/              # Transactional client databases & upgrades
-│   ├── localstorage/           # Persistent synchronous client storage
-│   ├── normalization/          # Normalized client-side state maps
-│   ├── serviceWorker/          # Custom proxy interceptors & offline assets
-│   ├── sessionstorage/         # Tab-isolated session storage
-│   ├── stateManagement/        # Client state libraries & hook paradigms
-│   └── Database_Caching_QA.md  # 21 Core Database & Caching Q&A Guide
-├── Communication/               # Real-time & Event-driven patterns
-│   ├── ShortPolling/            # Basic interval-based polling
-│   ├── LongPolling/             # Optimized hanging requests
-│   ├── Webhooks/                # Server-to-server POST callbacks
-│   ├── ServerSentEvent/         # Unidirectional streaming (SSE)
-│   ├── WebSocket/               # Full-duplex bidirectional streams
-│   ├── WebRTC.md                # Peer-to-peer real-time connection
-│   ├── Communication_QA.md      # 15 Core Communication Q&A Guide
-│   ├── RealTime_BE_to_FE_Master_Cheatsheet.md # Master Hub for Real-Time BE-to-FE
-│   ├── RealTime_Protocols_Cheatsheet.md       # 9 Protocols & Matrix Comparison
-│   └── RealTime_Scorecard_And_WebSocket_Implementation.md # 5M CCU Scorecard & Code
-├── Networking/                  # API Architectural Styles
-│   ├── RestAPI/                 # Standard REST implementation
-│   ├── Graphql/                 # Schema-driven query language
-│   ├── gRPC/                    # High-performance RPC (Protocol Buffers)
-│   └── Networking_QA.md         # 28 Core Networking Q&A Guide
-├── Security/                    # End-to-End Security Architecture
-│   ├── Auth/                    # Identity & Session Management
-│   ├── CORS/                    # Cross-Origin Resource Sharing
-│   ├── ClientSideStorage/       # Secure cookies, localStorage & sessionStorage
-│   ├── FeatureFlags/            # Feature toggle management
-│   ├── SecurityHeaders/         # Security headers (HSTS, CSP, X-Frame-Options)
-│   ├── SubresourceIntegrity/    # SRI hashes verification
-│   ├── Validation/              # Input validation and sanitization
-│   ├── XSS/                     # Cross-Site Scripting & CSP
-│   ├── CSRF.md                  # Detailed CSRF Mitigations
-│   ├── SSRF&JI.md               # SSRF, Injection & XXE
-│   ├── Compliance&Regulations.md # GDPR, HIPAA, SOC 2
-│   └── Security_QA.md           # 33 Core Security Q&A Guide
-├── Performance_Core_Web_Vitals/ # Web Performance & Core Web Vitals Optimization
-│   ├── Metrics/                 # Web Vitals (LCP, FID/INP, CLS) & measurement
-│   ├── Assets/                  # Image & font optimization
-│   ├── Network/                 # Network optimization, HTTP/3, compression
-│   ├── React/                   # React rendering lifecycle & memoization hooks
-│   └── Rendering/               # SSR, CSR, SSG & ISR patterns
-├── Accessibility/               # Web Accessibility (a11y) & WCAG Architecture
-│   ├── README.md                # 10 Pillars Taxonomy Mindmap & Microsoft Inclusive Matrix
-│   ├── KeyboardAccessibility.md # Master Keyboard Navigation, Roving tabindex & Focus Traps
-│   ├── FocusManagement.md       # LIFO Focus Stack, SPA Route Announcers, inert attribute
-│   ├── ColorContrast.md         # WCAG Ratios (4.5:1 / 3:1), APCA, Forced Colors Mode
-│   ├── ScreenReader.md          # AccTree Compilation, NVDA/VoiceOver, aria-live regions
-│   ├── AccessbilityTools.md     # 4-Tier Testing Pyramid (ESLint, Jest-axe, Playwright)
-│   ├── WCAG_Accessibility.md    # 770+ Line WCAG 2.1/2.2 Spec & Staff Architect Interview Grill
-│   └── demos/                   # 9 Standalone Interactive HTML Testbeds with Real-Time HUDs
-├── cheatsheets/                 # Quick-Reference Cheatsheets & System Architecture
-│   ├── README.md                # Master Categorized Index of all 47 Cheat Sheets
-│   ├── Backend_System_Design_Fundamentals.md # Core Backend, OS primitives, ACID & concurrency
-│   ├── Headers.md               # 12 Headers Worth Knowing, HTTP Status Codes & caching
-│   ├── Scalability.md           # Golden Signals, LB, Caching & Consistent Hashing
-│   ├── dbdecision.md            # Database decision framework & PACELC matrix
-│   ├── RateLimiting_and_Deadlocks.md # Distributed rate limiting, Redis Lua & deadlock prevention
-│   ├── Load_Balancing_Algorithms.md # L4/L7, Consistent Hashing, P2C & Maglev
-│   ├── pagination.md            # Offset vs Keyset/Cursor pagination architecture
-│   ├── package-managers.md      # pnpm vs yarn vs npm, CAS & monorepos (Turborepo vs Nx)
-│   ├── state-management.md      # State buckets, execution lifecycles & decision tree
-│   ├── state-management-advanced.md # Signals, Form state, Optimistic UI & cross-tab sync
-│   ├── typescript.md            # TypeScript types vs interfaces & utility types
-│   ├── Architecture_Scaling.md  # Frontend scaling, rendering (CSR/SSR/SSG/ISR) & MFEs
-│   ├── Core_Engineering_Pillars.md # 12 Fundamental engineering pillars for senior developers
-│   ├── eslint/                  # 10 Modular ESLint & Quality Gate Guides
-│   └── eslint.md                # Consolidated Single-File ESLint Master Reference
-├── Testing/                     # Testing & Quality Engineering Architecture
-│   ├── README.md                # Master Hub, 16-Dimension Taxonomy Matrix & Quality Gates
-│   ├── Unit_Testing.md          # Pure functions, fake timers, renderHook, AAA pattern
-│   ├── Component_Testing.md     # RTL query hierarchy, data-testid rationale, act/waitFor
-│   ├── Integration_Testing.md   # State flow integration & MSW network mocking
-│   ├── E2E_Testing.md           # Playwright vs Cypress, Page Object Model, auth state
-│   ├── TDD_BDD.md               # Red-Green-Refactor, Chicago vs London, TaskQueue walkthrough
-│   ├── AB_Testing.md            # Client/Edge/Server bucketing, hashing, FOOC, telemetry
-│   ├── Visual_Regression_Testing.md # DOM vs Pixel diff, Playwright screenshots, Percy
-│   ├── Performance_Load_Testing.md  # Core Web Vitals CI, k6 API load, memory leaks
-│   ├── Accessibility_Testing.md # Axe-core, jest-axe, 35% automated limit, manual a11y
-│   ├── Security_Testing.md      # SAST/DAST, Snyk/npm audit, OWASP ZAP, CSP headers
-│   ├── Cross_Browser_Testing.md # Blink/WebKit/Gecko, Playwright matrix, device clouds
-│   ├── Localization_Testing.md  # Pseudo-localization, RTL mirroring, Intl formatting
-│   ├── Contract_Mutation_Testing.md # Pact consumer-driven contracts & Stryker mutators
-│   ├── Mocking_Strategy.md      # Test doubles, mockClear/Reset/Restore, mock drift
-│   ├── Assertions_Expect_API.md # Jest/Vitest expect, matchers, soft assertions, poll
-│   └── Testing_QA.md            # 29+ Staff/Senior Interview Questions & Live Coding Suites
-├── DesignProblems/              # Frontend Machine Coding & LLD Studio (React + TS + Problems Hub)
-└── Web/                         # Fundamentals & Web Infrastructure
-    └── web.md                   # 17-step web touchpoints flow, browser pre-checks & CRP
-```
+High-level map of the repository folders and what each contains:
 
----
-
-## Prep
-
-- **Low-Level Design (LLD):** [01-LLD](./Prep/01-LLD/README.md) (OOP, SOLID, Design Patterns, UML, Machine Coding, Concurrency)
-- **High-Level Design (HLD):** [02-HLD](./Prep/02-HLD/README.md) (Architecture Patterns, Distributed Systems, Classic Systems)
-- **Frontend System Design (80% Focus):** [03-Frontend-SD](./Prep/03-Frontend-SD/README.md) (Rendering, Web Vitals, Browser Internals, React Architecture)
-- **Backend Awareness (20% Node/Express):** [04-Backend-Awareness](./Prep/04-Backend-Awareness/README.md)
-- **Networks & Web Protocols:** [05-Networks-Web](./Prep/05-Networks-Web/README.md) (DNS → TCP → TLS → HTTP/3)
-- **Interactive Q&A Bank:** [06-Interview-QA](./Prep/06-Interview-QA/README.md) (100+ Collapsed Q&A with Answers & Tradeoffs)
+| Folder                             | Entry Point                                                                                                    | What It Contains                                                                                                                                                                                |
+| :--------------------------------- | :------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`cheatsheets/`**                 | [cheatsheets/README.md](./cheatsheets/README.md)                                                               | Reference guides for Payment Systems, [React Internals (`01`–`06`)](./cheatsheets/ReactInternals/index.md), [Modern CSS](./cheatsheets/css/index.md), Backend, Scaling, ESLint, and TypeScript. |
+| **`DesignProblems/`**              | [DesignProblems/README.md](./DesignProblems/README.md)                                                         | Runnable React + TypeScript machine coding studio, HLD/LLD docs, and Architecture Decision Records (`adr/`).                                                                                    |
+| **`Architecture / Infra`**         | [Infrastructure/README.md](./Infrastructure/README.md)                                                         | Load balancing, Service Mesh (Istio), observability pillars, Blue/Green, and Canary deployments.                                                                                                |
+| **`Logging-Monitoring/`**          | [Logging-Monitoring/README.md](./Logging-Monitoring/README.md)                                                 | Telemetry, distributed tracing (`CorrelationID/`), Web Vitals logging, and Q&A.                                                                                                                 |
+| **`Database&Caching/`**            | [Database&Caching/Database_Caching_QA.md](./Database&Caching/Database_Caching_QA.md)                           | Client/browser storage (IndexedDB, cookies, Service Worker, HTTP cache), normalization, and state caching.                                                                                      |
+| **`Communication/`**               | [Communication/RealTime_BE_to_FE_Master_Cheatsheet.md](./Communication/RealTime_BE_to_FE_Master_Cheatsheet.md) | Real-time protocols: Short/Long Polling, Webhooks, SSE, WebSockets, and WebRTC.                                                                                                                 |
+| **`Networking/`**                  | [Networking/Networking_QA.md](./Networking/Networking_QA.md)                                                   | API styles (REST, GraphQL, gRPC) and 28 core networking Q&As.                                                                                                                                   |
+| **`Security/`**                    | [Security/Security_QA.md](./Security/Security_QA.md)                                                           | Auth (OAuth2/OIDC), CORS, XSS/CSRF/SSRF, CSP, SRI, compliance (GDPR/SOC 2/HIPAA), and Q&A.                                                                                                      |
+| **`Performance_Core_Web_Vitals/`** | [Performance_Core_Web_Vitals/](./Performance_Core_Web_Vitals/)                                                 | Core Web Vitals (LCP, INP, CLS), asset/network optimization, and SSR/CSR/SSG/ISR patterns.                                                                                                      |
+| **`Accessibility/`**               | [Accessibility/README.md](./Accessibility/README.md)                                                           | WCAG 2.1/2.2 AA guides, keyboard/focus management, screen readers, and 9 interactive HTML demos.                                                                                                |
+| **`Testing/`**                     | [Testing/README.md](./Testing/README.md)                                                                       | Unit, Component (RTL), Integration (MSW), E2E (Playwright), TDD/BDD, A/B, Visual, Load, and a11y testing.                                                                                       |
+| **`Web/`**                         | [Web/web.md](./Web/web.md)                                                                                     | Browser touchpoints, Critical Rendering Path (CRP), and web infrastructure fundamentals.                                                                                                        |
+| **`skills/`**                      | [skills/](./skills/)                                                                                           | Repository AI workflow skills (System Design, ADR, Code Craftsmanship, Testing, Factual Terse, Adversarial Review).                                                                             |
 
 ---
 
