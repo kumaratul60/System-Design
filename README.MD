@@ -9,6 +9,8 @@ A comprehensive repository for exploring, implementing, and documenting core Sys
 - [System Design \& Architecture Laboratory](#system-design--architecture-laboratory)
   - [Table of Contents](#table-of-contents)
   - [Project Structure](#project-structure)
+    - [Interview Prep, Cheatsheets \& Practice](#interview-prep-cheatsheets--practice)
+    - [Systems, Frontend \& Quality Engineering](#systems-frontend--quality-engineering)
   - [🚀 Key Modules](#-key-modules)
     - [1. Infrastructure \& Observability](#1-infrastructure--observability)
     - [2. Logging \& Monitoring](#2-logging--monitoring)
@@ -35,21 +37,24 @@ A comprehensive repository for exploring, implementing, and documenting core Sys
 
 High-level map of the repository folders and what each contains:
 
-| Folder                             | Entry Point                                                                                                    | What It Contains                                                                                                                                                                                |
-| :--------------------------------- | :------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`cheatsheets/`**                 | [cheatsheets/README.md](./cheatsheets/README.md)                                                               | Reference guides for Payment Systems, [React Internals (`01`–`06`)](./cheatsheets/ReactInternals/index.md), [Modern CSS](./cheatsheets/css/index.md), Backend, Scaling, ESLint, and TypeScript. |
-| **`DesignProblems/`**              | [DesignProblems/README.md](./DesignProblems/README.md)                                                         | Runnable React + TypeScript machine coding studio, HLD/LLD docs, and Architecture Decision Records (`adr/`).                                                                                    |
-| **`Architecture / Infra`**         | [Infrastructure/README.md](./Infrastructure/README.md)                                                         | Load balancing, Service Mesh (Istio), observability pillars, Blue/Green, and Canary deployments.                                                                                                |
-| **`Logging-Monitoring/`**          | [Logging-Monitoring/README.md](./Logging-Monitoring/README.md)                                                 | Telemetry, distributed tracing (`CorrelationID/`), Web Vitals logging, and Q&A.                                                                                                                 |
-| **`Database&Caching/`**            | [Database&Caching/Database_Caching_QA.md](./Database&Caching/Database_Caching_QA.md)                           | Client/browser storage (IndexedDB, cookies, Service Worker, HTTP cache), normalization, and state caching.                                                                                      |
-| **`Communication/`**               | [Communication/RealTime_BE_to_FE_Master_Cheatsheet.md](./Communication/RealTime_BE_to_FE_Master_Cheatsheet.md) | Real-time protocols: Short/Long Polling, Webhooks, SSE, WebSockets, and WebRTC.                                                                                                                 |
-| **`Networking/`**                  | [Networking/Networking_QA.md](./Networking/Networking_QA.md)                                                   | API styles (REST, GraphQL, gRPC) and 28 core networking Q&As.                                                                                                                                   |
-| **`Security/`**                    | [Security/Security_QA.md](./Security/Security_QA.md)                                                           | Auth (OAuth2/OIDC), CORS, XSS/CSRF/SSRF, CSP, SRI, compliance (GDPR/SOC 2/HIPAA), and Q&A.                                                                                                      |
-| **`Performance_Core_Web_Vitals/`** | [Performance_Core_Web_Vitals/](./Performance_Core_Web_Vitals/)                                                 | Core Web Vitals (LCP, INP, CLS), asset/network optimization, and SSR/CSR/SSG/ISR patterns.                                                                                                      |
-| **`Accessibility/`**               | [Accessibility/README.md](./Accessibility/README.md)                                                           | WCAG 2.1/2.2 AA guides, keyboard/focus management, screen readers, and 9 interactive HTML demos.                                                                                                |
-| **`Testing/`**                     | [Testing/README.md](./Testing/README.md)                                                                       | Unit, Component (RTL), Integration (MSW), E2E (Playwright), TDD/BDD, A/B, Visual, Load, and a11y testing.                                                                                       |
-| **`Web/`**                         | [Web/web.md](./Web/web.md)                                                                                     | Browser touchpoints, Critical Rendering Path (CRP), and web infrastructure fundamentals.                                                                                                        |
-| **`skills/`**                      | [skills/](./skills/)                                                                                           | Repository AI workflow skills (System Design, ADR, Code Craftsmanship, Testing, Factual Terse, Adversarial Review).                                                                             |
+### Interview Prep, Cheatsheets & Practice
+
+- **[`cheatsheets/`](./cheatsheets/README.md):** Focused reference guides for Payment Systems, [React Internals (`01`–`06`)](./cheatsheets/ReactInternals/index.md), [Modern CSS](./cheatsheets/css/index.md), Backend, Scaling, ESLint, and TypeScript.
+- **[`DesignProblems/`](./DesignProblems/README.md):** Runnable React + TypeScript machine coding studio, HLD/LLD docs, and Architecture Decision Records (`adr/`).
+- **[`Prep/`](./Prep/README.md):** Structured interview tracks covering LLD, HLD, Frontend System Design, Backend Awareness, Networks, and 100+ Q&A.
+
+### Systems, Frontend & Quality Engineering
+
+- **[`Infrastructure/`](./Infrastructure/README.md):** Load balancing, Service Mesh (Istio), observability pillars, Blue/Green, and Canary deployments.
+- **[`Logging-Monitoring/`](./Logging-Monitoring/README.md):** Telemetry, distributed tracing (`CorrelationID/`), Web Vitals logging, and Q&A.
+- **[`Database&Caching/`](./Database&Caching/Database_Caching_QA.md):** Client/browser storage (IndexedDB, cookies, Service Worker, HTTP cache), normalization, and state caching.
+- **[`Communication/`](./Communication/RealTime_BE_to_FE_Master_Cheatsheet.md):** Real-time protocols including Short/Long Polling, Webhooks, SSE, WebSockets, and WebRTC.
+- **[`Networking/`](./Networking/Networking_QA.md):** API styles (REST, GraphQL, gRPC) and 28 core networking Q&As.
+- **[`Security/`](./Security/Security_QA.md):** Auth (OAuth2/OIDC), CORS, XSS/CSRF/SSRF, CSP, SRI, compliance (GDPR/SOC 2/HIPAA), and Q&A.
+- **[`Performance_Core_Web_Vitals/`](./Performance_Core_Web_Vitals/):** Core Web Vitals (LCP, INP, CLS), asset/network optimization, and SSR/CSR/SSG/ISR patterns.
+- **[`Accessibility/`](./Accessibility/README.md):** WCAG 2.1/2.2 AA guides, keyboard/focus management, screen readers, and 9 interactive HTML demos.
+- **[`Testing/`](./Testing/README.md):** Unit, Component (RTL), Integration (MSW), E2E (Playwright), TDD/BDD, A/B, Visual, Load, and a11y testing.
+- **[`Web/`](./Web/web.md):** Browser touchpoints, Critical Rendering Path (CRP), and web infrastructure fundamentals.
 
 ---
 
