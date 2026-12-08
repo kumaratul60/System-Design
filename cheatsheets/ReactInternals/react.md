@@ -57,6 +57,23 @@ export function useLinkedState<T>(externalValue: T): [T, React.Dispatch<React.Se
 
 _Note: Alternatively, consider using key-based resetting `<Component key={externalId} />` to completely reset local state when a primary value changes._
 
+### `useDebounce` (Custom Hook Pattern)
+
+Delays propagating a rapidly changing value (such as a search query) until updates pause for `delay` milliseconds.
+
+```tsx
+export function useDebounce<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState<T>(value);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(timer); // Cancels prior timer if value changes within delay
+  }, [value, delay]);
+
+  return debouncedValue;
+}
+```
+
 ### `createContext`
 
 Creates a context channel through which a provider can expose data to descendants without prop drilling.
@@ -309,13 +326,19 @@ Defines a loading fallback boundary for descendants that suspend (e.g. lazy-load
 
 ### Error Boundary
 
-Catches rendering and lifecycle errors in a descendant tree and replaces that subtree with fallback UI.
+Class components implementing `static getDerivedStateFromError()` and `componentDidCatch()` catch rendering and lifecycle errors in a descendant tree and render fallback UI.
 
 ```tsx
 <ErrorBoundary fallback={<ErrorState />}>
   <Page />
 </ErrorBoundary>
 ```
+
+**Limitations (not caught by Error Boundaries):**
+- Event handlers (use `try`/`catch`).
+- Asynchronous code (`setTimeout`, `requestAnimationFrame`, unhandled promises).
+- Server-side rendering.
+- Errors thrown inside the Error Boundary itself.
 
 ### `lazy`
 
@@ -379,6 +402,19 @@ const [optimisticTodos, addOptimisticTodo] = useOptimistic(todos, (state, todo) 
 
 Requests reset of an uncontrolled form from an action or transition flow.
 
+### Controlled Form Object & Validation
+
+Group multi-field controlled inputs into one `formValues` object with a shared `handleChange` handler, and keep validation rules separate from UI components.
+
+```tsx
+const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const { name, value } = e.target;
+  setFormValues((prev) => ({ ...prev, [name]: value }));
+};
+```
+
+_For large or high-frequency forms, prefer uncontrolled libraries such as React Hook Form to avoid full-form re-renders on every keystroke._
+
 ---
 
 ## 6. Compose and Optimize
@@ -420,10 +456,10 @@ const onSave = useCallback(() => save(id), [id]);
 
 ### `createPortal`
 
-Renders React children into another DOM container while maintaining context and event bubbling.
+Renders React children into a separate DOM container (such as `<div id="modal-root"></div>`) while preserving React context and event bubbling. This prevents modals and tooltips from being clipped by ancestor `overflow: hidden` rules or trapped in local `z-index` stacking contexts.
 
 ```tsx
-createPortal(<Modal />, document.body);
+createPortal(<Modal />, document.getElementById('modal-root') ?? document.body);
 ```
 
 ### View Transitions

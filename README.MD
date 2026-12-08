@@ -202,7 +202,7 @@ A curated collection of system design questions, architecture scaling strategies
 - **[Security Architecture](./cheatsheets/Security_Architect.md)**: Zero Trust, OAuth2/OIDC, XSS/CSRF mitigations, SSRF, SQLi, and compliance (GDPR, SOC 2, HIPAA).
 - **[Architecture & Scaling](./cheatsheets/Architecture_Scaling.md)**: Scaling patterns, database sharding, CAP/PACELC theorems, and distributed caching.
 - **[Performance Optimization](./cheatsheets/Performance_Optimization.md)**: Core Web Vitals diagnostic breakdown, image/font optimizations, and rendering patterns.
-- **[Design Patterns](./cheatsheets/Design_Patterns.md)**: Gang of Four design patterns, structural layouts, and object-oriented architectures.
+- **[Design Patterns](./Prep/01-LLD/04-Design-Patterns.md)**: Gang of Four design patterns, structural layouts, and object-oriented architectures.
 - **[Browser, Build & Networking](./cheatsheets/Browser_Build_Networking.md)**: Module compilation, bundlers, tree-shaking, HTTP headers, and browser render pipelines.
 - **[Machine Coding Preparation](./cheatsheets/machine_code.md)**: Guidelines, patterns, and templates for machine coding round success.
 - **[Interviewer Reference Guide](./cheatsheets/Interviewer_Reference.md)**: High-level reference sheets and conceptual checks.

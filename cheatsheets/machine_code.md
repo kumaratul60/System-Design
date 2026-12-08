@@ -40,7 +40,7 @@ _Focus: Complex state, recursion, performance, and logic._
 
 _Focus: Modularity, scalability, and reusability._
 
-1.  **Configurable Dropdown:** Dynamically add/delete values, multi-select support, search inside dropdown.
+1.  **Configurable Dropdown:** Dynamically add/delete values, multi-select support, search inside dropdown. Modularize into `Dropdown`, `DropdownMenu`, `DropdownItem`, and `AddValueForm`, with click-outside dismissal and keyboard navigation (Arrow keys, Enter).
 2.  **Config-Driven Form:** Render complex forms (inputs, selects, checkboxes) from a JSON schema with validation logic.
 3.  **Toast / Notification System:** Global singleton or context-based system with auto-dismiss and stack management.
 4.  **Carousel:** Smooth transitions, infinite loop, dot navigation, and touch support.

@@ -63,8 +63,8 @@ For in-depth references, code blocks, and architectural choices, explore the cat
 ### 🛡️ Security, Payments & Hardware Operations
 
 - 🛡️ **[Security Architecture Interview Grill](Security_Architect.md)**: SDE-1 to Staff/Architect security concepts, OAuth2/OIDC, CSRF/XSS, CSP, IDOR, Zero Trust, and secure system design.
-- 💳 **[Payment Architecture Part 1: Hardware, Terminal & Network Switching](Payment_Card_ATM_Voucher_Part1_Hardware_and_Switching.md)**: Physical interfaces (Magstripe Track 1/2, EMV Chip, NFC Tap, Tokenization/DPAN), ISO 8583 / ISO 20022 messaging, Dual-Message vs Single-Message clearing, ATM cash withdrawal & reversal mechanics, and Closed-Loop vs Open-Loop gift card architectures with comprehensive Mermaid diagrams.
-- 💳 **[Payment Architecture Part 2: Software, Subscriptions & Operations](Payment_Card_ATM_Voucher_Part2_Software_and_Operations.md)**: PAN & BIN anatomy, 4 distinct CVV flavors (CVV1, CVV2, iCVV, dCVV), Frontend Hosted Fields & client Luhn Mod-10, Backend idempotency & signed webhooks, 3DS2 frictionless/challenge flows, chargeback disputes, offline in-flight Store-and-Forward (SAF), and Auto-Debit Subscriptions (CIT vs. MIT, Visa VAU/Mastercard ABU).
+- 💳 **[Payment Systems Part 1: Cards, UPI, Gateways & Switching](Payment_Systems_Part1_Cards_UPI_Gateways_and_Switching.md)**: How Cards (Magstripe, EMV, NFC), UPI (NPCI), Payment Gateways (Stripe, Razorpay), Merchants of Record (Paddle, Cleverbridge), Orchestrators (Juspay), Verifone POS, ATMs, and Vouchers work behind the scenes.
+- 💳 **[Payment Systems Part 2: Engineering, Security & Operations](Payment_Systems_Part2_Engineering_Security_and_Operations.md)**: PAN/BIN/CVV anatomy, Frontend Hosted Fields & UPI checkout, Backend idempotency & double-entry ledgers, 3DS2, chargebacks, STIP/offline SAF, and Auto-Debit mandates (Card MIT & UPI AutoPay).
 
 ### 🛠️ Quality Engineering, Tooling & Interview Preparation
 
@@ -72,7 +72,7 @@ For in-depth references, code blocks, and architectural choices, explore the cat
 - 🏛️ **[Core Engineering Pillars & Senior Developer Competency Guide](Core_Engineering_Pillars.md)**: The 12 fundamental engineering pillars (Heap vs Stack, Closures, V8 Garbage Collection, Event Loop, HTTP/3 & Networking, NDJSON streaming, Zod runtime API validation, Core Web Vitals, a11y, i18n, Security, and Resilient Error Handling).
 - ⚙️ **[ESLint Master Configuration & Architecture Cheatsheet](eslint.md)**: Enterprise ESLint setup, Strict a11y, TypeScript type-checked rules, React Compiler, Storybook CSF3, i18n FormatJS, security, testing queries, and Flat/Legacy config templates.
 - 📦 **[Package Managers, Monorepos & Workspace Architecture](package-managers.md)**: `pnpm` vs `yarn` vs `npm` hierarchy, Content-Addressable Storage (CAS), Phantom Dependencies, Corepack zero-install toolchains, pnpm workspaces (`workspace:*`), and Monorepo build orchestrators (**Turborepo vs Nx**).
-- 🎨 **[Design Patterns (GoF)](Design_Patterns.md)**: Creational (Factory, Singleton, Builder), Structural (Adapter, Decorator, Facade), and Behavioral (Observer, Strategy, Command, State) patterns with TypeScript code implementations.
+- 🎨 **[Design Patterns (GoF)](../Prep/01-LLD/04-Design-Patterns.md)**: Creational (Factory, Singleton, Builder), Structural (Adapter, Decorator, Facade), and Behavioral (Observer, Strategy, Command, State) patterns with TypeScript code implementations.
 - 🧹 **[Clean Code Guidelines](cleancode.md)**: SOLID principles, code smells, UI separation of concerns, and clean async state management.
 - 💻 **[Machine Coding Preparation Guide](machine_code.md)**: 90-minute live coding execution blueprint, structural separation of concerns, state management scaffolds, and edge-case handling.
 - 🌿 **[Git Internals & Architecture](Git.md)**: Directed Acyclic Graph (DAG), blob/tree/commit objects, fast-forward vs three-way merges, interactive rebase, and conflict resolution mechanics.

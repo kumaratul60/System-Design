@@ -140,6 +140,7 @@ This guide takes you on a complete journey through React's rendering engine. We 
     - [Q4: React Server Components (RSC) vs. Server-Side Rendering (SSR)](#q4-react-server-components-rsc-vs-server-side-rendering-ssr)
   - [12. Component Logic Reuse: Custom Hooks vs. HOCs vs. Render Props \& Callback Refs](#12-component-logic-reuse-custom-hooks-vs-hocs-vs-render-props--callback-refs)
     - [Q1: The Evolution of Logic Reuse (Why Hooks Replaced HOCs \& Render Props)](#q1-the-evolution-of-logic-reuse-why-hooks-replaced-hocs--render-props)
+    - [Q1b: Compound Components, Inversion of Control (IoC) \& Pattern Selection](#q1b-compound-components-inversion-of-control-ioc--pattern-selection)
     - [Q2: Callback Refs vs. `useRef`](#q2-callback-refs-vs-useref)
     - [Q3: The Cost of Over-Memoization (`useCallback` / `useMemo` / `React.memo` Anti-Patterns)](#q3-the-cost-of-over-memoization-usecallback--usememo--reactmemo-anti-patterns)
       - [1. The Cost of `useCallback`](#1-the-cost-of-usecallback)
@@ -1874,7 +1875,21 @@ Before React 16.8 (Hooks), class components could not share stateful logic easil
 3. **Complex TypeScript Typing:** Typing HOCs (which manipulate props of wrapped components) requires complex generic type compositions and is notoriously difficult to write and maintain.
 
 **How Custom Hooks Solve This:**
-Custom Hooks allow you to share stateful logic using plain JavaScript functions without altering the component hierarchy (zero wrapper nodes). You explicitly destructure values from the hook, preventing prop clashing (since you can rename variables on destructuring) and making TypeScript typing straightforward.
+Custom Hooks allow you to share stateful logic using plain JavaScript functions without altering the component hierarchy (zero wrapper nodes). You explicitly destructure values from the hook, preventing prop clashing (since you can rename variables on destructuring) and making TypeScript typing straightforward. However, HOCs remain useful for cross-cutting concerns (such as wrapping pages in a layout or an Error Boundary) where logic must sit outside the component.
+
+---
+
+### Q1b: Compound Components, Inversion of Control (IoC) & Pattern Selection
+
+- **Compound Components:** Multiple components share implicit state through `React.Context` (for example, `<Select><Option /></Select>`). This avoids prop drilling and prop bloat in the parent API.
+- **Inversion of Control (IoC) / Headless UI:** A hook or component supplies state and behavior while the consumer controls rendering (for example, `useTable` in TanStack Table). Because it enforces no DOM structure or styling, it maximizes flexibility.
+
+| Pattern                 | Best For                                       | Scaling Challenge                 |
+| :---------------------- | :--------------------------------------------- | :-------------------------------- |
+| **Custom Hooks**        | Logic reuse across components.                 | Complex dependency arrays.        |
+| **Compound Components** | Flexible UI kits (Tabs, Selects, Accordions).  | Context overhead if over-nested.  |
+| **Render Props**        | Passing UI logic into a specialized component. | Deep JSX nesting.                 |
+| **Headless UI**         | Maximum styling and DOM flexibility.           | Higher setup cost for consumers.  |
 
 ---
 
