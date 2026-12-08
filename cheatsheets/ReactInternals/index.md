@@ -4,41 +4,34 @@
 
 ---
 
-## Series Navigation
+## Modular Series Navigation
 
-| Doc                                                               | Scope                                                                | Key Topics                                                        |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **[index.md](./index.md)** <- _you are here_                      | Master hub + commit phase + rendering behaviors + React API + Router | DOM pipeline, commit phases, effects, API quick-ref, routing      |
-| **[Part 1 - Core Engine](./React_Deep_Dive_Internals.md)**        | Fiber architecture internals                                         | Stack->Fiber, reconciliation, VDOM diffing, scheduler             |
-| **[Part 2 - Concurrency & Hooks](./React_Deep_Dive_Advanced.md)** | Hook mechanics, lanes model, React 19                                | Hook internals, transitions, hydration, useOptimistic, `use` hook |
-| **[Part 3 - Grill Q&A](./React_Deep_Dive_Cheat_Sheet.md)**        | Interview questions + timing cheat sheet                             | Staff-level Q&A, event loop orchestration, timing APIs            |
+| Module                                                                                                 | Scope                      | Key Topics                                                                                                           |
+| :----------------------------------------------------------------------------------------------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| **[01. Fiber, Lanes & Scheduling](./01_Fiber_Lanes_and_Scheduling.md)**                                | Priority & concurrency     | Double buffering, `requestUpdateLane`, `getNextLanes`, `startTransition`, `flushSync`, `MessageChannel`              |
+| **[02. Hooks, State & Refs](./02_Hooks_State_and_Refs_Internals.md)**                                  | Hook internals & timing    | `memoizedState` list, `Object.is` bailout, `useRef`, `useSyncExternalStore`, `useLayoutEffect` vs `useEffect`, `rAF` |
+| **[03. Lifecycle, Portals, Context & Errors](./03_Lifecycle_Portals_Context_and_Error_Boundaries.md)** | Tree & error mechanics     | Mounting/Updating/Unmounting, Parent-Child order, `createPortal`, Context & prop drilling, Error Boundaries          |
+| **[04. Reconciliation, Keys & JSX](./04_Reconciliation_Keys_and_JSX_Under_The_Hood.md)**               | Diffing & DOM events       | $O(N)$ diffing, keys, `$$typeof` XSS protection, root event delegation, Hooks vs HOCs                                |
+| **[05. Suspense, SSR & React 19](./05_Suspense_SSR_Hydration_and_React19.md)**                         | Async & server rendering   | `suspendedLanes`/`pingedLanes`, Selective Hydration, RSC Flight, `use()`, `useOptimistic`, React Compiler            |
+| **[06. Performance & Telemetry](./06_Performance_Diagnostics_and_Telemetry.md)**                       | Diagnostics & cheat matrix | 6-layer triage, Long Tasks, `<Profiler>`, INP/LCP/CLS, Master Staff Cheat Matrix                                     |
+| **[React Evolution & Component Patterns](./evolutionReact.md)**                                        | History & architecture     | React 15->19 timeline, Class vs. Functional, Dumb vs. Smart, RSC boundary                                            |
+| **[Grill Q&A Cheat Sheet](./React_Deep_Dive_Cheat_Sheet.md)**                                          | Interview questions        | Staff-level Q&A, priority inversion, timing APIs                                                                     |
 
 ---
 
 ## Quick-Jump: What to Read for What
 
-| I want to understand...                            | Go to                                                                                                                            |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Full render pipeline (setState -> pixels)          | [Rendering Pipeline](#the-complete-react-rendering-pipeline)                                                                     |
-| Commit phase sub-phases                            | [Commit Phase](#the-commit-phase-pipeline)                                                                                       |
-| useEffect vs useLayoutEffect vs useInsertionEffect | [Effect Execution Order](#effect-execution-order--comparison)                                                                    |
-| Fiber node structure                               | [Part 1 -> Fiber Architecture](./React_Deep_Dive_Internals.md#3-react-fiber-architecture--the-rendering-pipeline)                |
-| Lane priority & starvation                         | [Lanes & Priority](#lanes--priority-scheduling)                                                                                  |
-| Suspense internals                                 | [Suspense Flow](#suspense-execution-flow)                                                                                        |
-| SSR / Hydration lifecycle                          | [SSR Lifecycle](#ssr--streaming-rsc-lifecycle)                                                                                   |
-| Double buffering                                   | [Double Buffering](#double-buffering)                                                                                            |
-| Event delegation & synthetic events                | [Event System](#synthetic-event-system--event-delegation)                                                                        |
-| Automatic batching                                 | [Batching](#automatic-batching-react-18)                                                                                         |
-| React.memo / bailout                               | [Part 1 -> beginWork](./React_Deep_Dive_Internals.md#1-beginwork)                                                                |
-| Hook internals (useState queue, useEffect repr)    | [Part 2 -> Hook Mechanics](./React_Deep_Dive_Advanced.md#13-staffarchitect-level-deep-dive-core-hook-mechanics--fiber-internals) |
-| useTransition / useDeferredValue under the hood    | [Part 2 -> Concurrent Transitions](./React_Deep_Dive_Advanced.md#14-concurrent-transitions--the-fiber-lanes-model)               |
-| React 19 Actions & useOptimistic                   | [Part 2 -> React 19](./React_Deep_Dive_Advanced.md#15-react-19-compiler-actions--the-useoptimistic-rollback-engine)              |
-| Staff-level interview Q&A                          | [Part 3 -> Grill Questions](./React_Deep_Dive_Cheat_Sheet.md#19-consolidated-senior--staff-level-grill-questions)                |
-| Timing APIs (rAF, MessageChannel, idle)            | [Part 3 -> Timing](./React_Deep_Dive_Cheat_Sheet.md#21-practical-guide-deferring-work--browser-event-loop-orchestration)         |
-| React Router internals & hooks                     | [React Router](#react-router)                                                                                                    |
-| React API quick-ref (hooks, suspense, forms)       | [React API Reference](#react-api-quick-reference)                                                                                |
-| Browser rendering pipeline (DOM/CSSOM)             | [Browser Rendering](#browser-rendering-pipeline)                                                                                 |
-| Core Web Vitals mapping                            | [6-Layer Architecture](#6-layer-architecture--web-vitals)                                                                        |
+| I want to understand...                                | Go to                                                                                                                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| Full render pipeline (setState -> pixels)              | [Rendering Pipeline](#the-complete-react-rendering-pipeline)                                                           |
+| Lanes, `startTransition`, `flushSync`, `shouldYield`   | [01. Fiber, Lanes & Scheduling](./01_Fiber_Lanes_and_Scheduling.md)                                                    |
+| Hooks linked list, `useState`, `useSyncExternalStore`  | [02. Hooks, State & Refs](./02_Hooks_State_and_Refs_Internals.md)                                                      |
+| `useLayoutEffect` vs `useEffect` & `rAF` timing        | [02. Hooks, State & Refs](./02_Hooks_State_and_Refs_Internals.md#4-useeffect-vs-uselayouteffect-vs-useinsertioneffect) |
+| Complete Lifecycle, Portals, Context, Error Boundaries | [03. Lifecycle, Portals, Context & Errors](./03_Lifecycle_Portals_Context_and_Error_Boundaries.md)                     |
+| $O(N)$ diffing, Keys, JSX `$$typeof`, Event Delegation | [04. Reconciliation, Keys & JSX](./04_Reconciliation_Keys_and_JSX_Under_The_Hood.md)                                   |
+| Suspense, Streaming SSR, Selective Hydration, React 19 | [05. Suspense, SSR & React 19](./05_Suspense_SSR_Hydration_and_React19.md)                                             |
+| 6-Layer Performance Diagnostics & Master Cheat Matrix  | [06. Performance & Telemetry](./06_Performance_Diagnostics_and_Telemetry.md)                                           |
+| Staff-level interview Q&A                              | [React_Deep_Dive_Cheat_Sheet.md](./React_Deep_Dive_Cheat_Sheet.md)                                                     |
 
 ---
 
@@ -225,37 +218,42 @@ componentDidUpdate(prevProps, prevState, snapshot) {
 
 ## Lanes & Priority Scheduling
 
-### Lane Priority Hierarchy
+### How Lanes Decide Priority (`requestUpdateLane` & `getNextLanes`)
 
-```
-High Priority
-+-- SyncLane              -> Urgent synchronous (controlled input, flushSync)
-+-- InputContinuousLane   -> High-freq interactive (mousemove, typing)
-+-- DefaultLane           -> Normal updates (network responses, timers)
-+-- TransitionLanes       -> Interruptible, low-priority (startTransition, useDeferredValue)
-                         v
-Low Priority
+```mermaid
+flowchart LR
+    Update["setState()"] --> ReqLane{"requestUpdateLane()"}
+    ReqLane -->|flushSync / click| Sync["SyncLane (syncQueue / Microtask)"]
+    ReqLane -->|mousemove / scroll| Cont["InputContinuousLane (250ms timeout)"]
+    ReqLane -->|fetch / timer| Def["DefaultLane (5000ms timeout)"]
+    ReqLane -->|startTransition| Trans["TransitionLanes (5000ms timeout)"]
+
+    Sync --> SyncFlush["Flush Synchronously Before Paint"]
+    Cont & Def & Trans --> Root["FiberRoot.pendingLanes"]
+    Root --> Next["getNextLanes(): lanes & -lanes<br/>(+ entangledLanes & pingedLanes)"]
+    Next --> Sched["Scheduler (MessageChannel 5 ms slices)"]
 ```
 
-### Bitmask Representation
+### Bitmask Representation (React 18 Example)
 
 ```
 00000001 (0x01) -> SyncLane
-00000100 (0x04) -> DefaultLane
-00100000 (0x20) -> TransitionLane
+00000100 (0x04) -> InputContinuousLane
+00010000 (0x10) -> DefaultLane
+01000000 (0x40) -> TransitionLane1
 
-pendingLanes = SyncLane | DefaultLane | TransitionLane = 00100101
+pendingLanes = SyncLane | DefaultLane | TransitionLane1 = 01010001
 ```
 
 ### FiberRoot Tracking Bitmasks
 
-| Field            | Meaning                                                         |
-| ---------------- | --------------------------------------------------------------- |
-| `pendingLanes`   | All scheduled work waiting to process                           |
-| `suspendedLanes` | Lanes blocked by async resources (Suspense)                     |
-| `pingedLanes`    | Suspended lanes whose async deps resolved (ready to retry)      |
-| `expiredLanes`   | Lanes past expiration -> elevated to sync to prevent starvation |
-| `entangledLanes` | Lanes that must render together (same transition/context)       |
+| Field            | Meaning                                                              |
+| ---------------- | -------------------------------------------------------------------- |
+| `pendingLanes`   | All scheduled work that waits to process                             |
+| `suspendedLanes` | Lanes blocked by async resources (Suspense)                          |
+| `pingedLanes`    | Suspended lanes whose async dependencies resolved (ready to retry)   |
+| `expiredLanes`   | Lanes past expiration that bypass time-slicing to prevent starvation |
+| `entangledLanes` | Lanes that must render together (same transition or context)         |
 
 ### Lane Starvation & Anti-Starvation
 
@@ -265,12 +263,12 @@ Transition update triggered
   -> User keeps typing -> InputContinuousLane keeps arriving
   -> TransitionLane keeps getting postponed  <- STARVATION
 
-Anti-starvation: React assigns expiration timestamps.
-When a lane's expiration is exceeded -> moves to expiredLanes
--> scheduler treats it as synchronous -> forces it through immediately.
+Anti-starvation: markStarvedLanesAsExpired assigns expiration timestamps.
+When expiration is exceeded -> moves to expiredLanes
+-> performConcurrentWorkOnRoot disables time-slicing -> flushes synchronously.
 ```
 
-> Deep dive on Lanes model vs. legacy Expiration Times -> [Part 2](./React_Deep_Dive_Advanced.md#q1-what-is-the-lanes-model-and-how-did-it-replace-expiration-times)
+> Deep dive on Lanes model & scheduling -> [01. Fiber, Lanes & Scheduling](./01_Fiber_Lanes_and_Scheduling.md)
 
 ---
 
@@ -320,7 +318,7 @@ USER REQUEST
 - Hydrates subtrees incrementally as scripts load
 - **Interaction-driven priority**: if user clicks an unhydrated `<Suspense>` component -> React elevates that subtree's hydration lane to process it **on demand** first
 
-> Deep dive -> [Part 2 -> Selective Hydration](./React_Deep_Dive_Advanced.md#17-selective-hydration-internals)
+> Deep dive -> [05. Suspense, SSR & React 19](./05_Suspense_SSR_Hydration_and_React19.md#2-streaming-ssr--selective-hydration)
 
 ---
 
@@ -495,16 +493,19 @@ DOM + CSSOM -> Render Tree -> Layout -> Paint -> Composite
 
 ### Quick Reference
 
-| Topic                                 | Key Fact                                                                                            |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| DOM                                   | In-memory tree of HTML nodes. Live API, NOT the HTML source.                                        |
-| CSSOM                                 | Tree of all CSS rules with cascade/specificity resolved. **Render-blocking**                        |
-| Render Tree                           | DOM + CSSOM. Only visible elements. `display:none` excluded; `visibility:hidden` included.          |
-| Reflow vs Repaint                     | Reflow = geometry recalc (expensive). Repaint = pixel update. `transform`/`opacity` skip both.      |
-| Layout thrashing                      | Interleaving DOM reads/writes forces sync layout on every read. Fix: batch reads, then writes.      |
-| Compositor-only props                 | `transform`, `opacity`, `filter` - GPU-accelerated, skip layout and paint. Use for animations.      |
-| Preload scanner                       | Secondary parser scanning ahead during script blocking to discover & fetch resources early.         |
-| `display:none` vs `visibility:hidden` | `display:none`: removed from Render Tree, no space. `visibility:hidden`: in Render Tree, invisible. |
+| Topic                                 | Key Fact                                                                                               |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| DOM                                   | In-memory tree of HTML nodes. Live API, NOT the HTML source.                                           |
+| CSSOM                                 | Tree of all CSS rules with cascade/specificity resolved. **Render-blocking**                           |
+| Render Tree                           | DOM + CSSOM. Only visible elements. `display:none` excluded; `visibility:hidden` included.             |
+| Reflow vs Repaint                     | Reflow = geometry recalc (expensive). Repaint = pixel update. `transform`/`opacity` skip both.         |
+| Layout thrashing                      | Interleaving DOM reads/writes forces sync layout on every read. Fix: batch reads, then writes.         |
+| Compositor-only props                 | `transform`, `opacity`, `filter` - GPU-accelerated, skip layout and paint. Use for animations.         |
+| Preload scanner                       | Secondary parser scanning ahead during script blocking to discover & fetch resources early.            |
+| `display:none` vs `visibility:hidden` | `display:none`: removed from Render Tree, no space. `visibility:hidden`: in Render Tree, invisible.    |
+| Selector matching direction           | **Right-to-left** (`.nav ul li a` matches `a` first, then filters parents). Flat selectors are faster. |
+| Fixing render-blocking CSS            | Inline critical CSS, load non-critical CSS async, avoid `@import`, purge unused CSS.                   |
+| Measuring rendering                   | DevTools Performance tab, Rendering drawer (paint flashing), Layers panel, `PerformanceObserver`.      |
 
 ### Layout Thrashing
 
@@ -828,13 +829,13 @@ type FiberNode = {
 | 1   | Error Boundaries       | Errors unwind Fiber stack upward -> finds `getDerivedStateFromError` -> renders fallback           |
 | 2   | Suspense / Retry       | Catches Promise -> `suspendedLanes` -> renders fallback -> on resolve `pingedLanes` -> retry       |
 | 3   | Context Propagation    | `oldValue !== newValue` -> traverses subtree -> marks dependent consumer fibers' lanes pending     |
-| 4   | Ref Internals          | Object refs updated in Layout phase. Callback refs called with `null` on unmount, then new node    |
+| 4   | Ref Internals          | Object refs updated in Layout phase. Callback refs called with `null` on unmount (or invoke returned cleanup function in React 19). |
 | 5   | Effect Order           | `useInsertionEffect` -> DOM mutations -> `useLayoutEffect` -> paint -> `useEffect`                 |
 | 6   | Portals                | Fiber hierarchy maintains logical parent (context/events), DOM parent detached to target container |
 | 7   | `flushSync`            | Bypasses batching + lane priority -> synchronous DOM flush                                         |
 | 8   | `useSyncExternalStore` | Prevents tearing in concurrent rendering of external stores (Redux/Zustand)                        |
 | 9   | Selective Hydration    | On user click of unhydrated `<Suspense>` -> elevates hydration lane priority -> hydrates on demand |
-| 10  | `<Activity>` API       | Preserves Fiber + state for hidden subtrees; unmounts DOM, cleans effects, defers renders          |
+| 10  | `<Activity>` API       | Preserves Fiber + state for hidden subtrees via `display: none !important`; cleans effects, defers renders |
 
 ### Advanced React Concepts
 
@@ -849,9 +850,14 @@ type FiberNode = {
 
 ## Navigation
 
-|                                           | Link                                                               |
-| ----------------------------------------- | ------------------------------------------------------------------ |
-| **Part 1 - Core Engine & Architecture**   | [React_Deep_Dive_Internals.md](./React_Deep_Dive_Internals.md)     |
-| **Part 2 - Advanced Concurrency & Hooks** | [React_Deep_Dive_Advanced.md](./React_Deep_Dive_Advanced.md)       |
-| **Part 3 - Grill Q&A & Timing**           | [React_Deep_Dive_Cheat_Sheet.md](./React_Deep_Dive_Cheat_Sheet.md) |
-| **LLD Roadmap**                           | [../../../DesignProblems/LLD.md](../../../DesignProblems/LLD.md)                   |
+| Module                                    | Link                                                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **01 - Fiber, Lanes & Scheduling**        | [01_Fiber_Lanes_and_Scheduling.md](./01_Fiber_Lanes_and_Scheduling.md)                             |
+| **02 - Hooks, State & Refs**              | [02_Hooks_State_and_Refs_Internals.md](./02_Hooks_State_and_Refs_Internals.md)                     |
+| **03 - Lifecycle, Portals & Errors**      | [03_Lifecycle_Portals_Context_and_Error_Boundaries.md](./03_Lifecycle_Portals_Context_and_Error_Boundaries.md) |
+| **04 - Reconciliation, Keys & JSX**       | [04_Reconciliation_Keys_and_JSX_Under_The_Hood.md](./04_Reconciliation_Keys_and_JSX_Under_The_Hood.md) |
+| **05 - Suspense, SSR & React 19**         | [05_Suspense_SSR_Hydration_and_React19.md](./05_Suspense_SSR_Hydration_and_React19.md)             |
+| **06 - Performance & Telemetry**          | [06_Performance_Diagnostics_and_Telemetry.md](./06_Performance_Diagnostics_and_Telemetry.md)       |
+| **React Evolution & Component Patterns**  | [evolutionReact.md](./evolutionReact.md)                                                           |
+| **Grill Q&A & Timing**                    | [React_Deep_Dive_Cheat_Sheet.md](./React_Deep_Dive_Cheat_Sheet.md)                                 |
+| **LLD Roadmap**                           | [../../DesignProblems/LLD.md](../../DesignProblems/LLD.md)                                         |

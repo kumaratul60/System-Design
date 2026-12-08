@@ -1,12 +1,13 @@
 # React Deep Dive: Grill Questions & Timing Cheat Sheet
 
 > [!NOTE]
-> This document is part of our **React Deep Dive Series**. Navigate the deep dives here:
+> This document is part of our **React Internals Series**. Navigate the modules here:
 >
-> - **[React Layout & General Internals](./index.md)**
-> - **[Part 1: Core Engine & Architecture](./React_Deep_Dive_Internals.md)**
-> - **[Part 2: Advanced Concurrency & Hooks](./React_Deep_Dive_Advanced.md)**
-> - **[Part 3: Interview Grill Questions & Timing Cheat Sheet (This Document)](./React_Deep_Dive_Cheat_Sheet.md)**
+> - **[React Internals Index](./index.md)**
+> - **[01. Fiber, Lanes & Scheduling](./01_Fiber_Lanes_and_Scheduling.md)**
+> - **[02. Hooks, State & Refs](./02_Hooks_State_and_Refs_Internals.md)**
+> - **[05. Suspense, SSR & React 19](./05_Suspense_SSR_Hydration_and_React19.md)**
+> - **[Grill Questions & Timing Cheat Sheet (This Document)](./React_Deep_Dive_Cheat_Sheet.md)**
 
 ---
 
@@ -55,9 +56,9 @@
 
 React Fiber - How does it actually enable "Time Slicing"?
 
-> **Answer:** Before Fiber, React used a synchronous stack reconciler. Fiber turned the tree into a **doubly-linked list** where each "Fiber" is a unit of work with `child`, `sibling`, and `return` (parent) pointers.
+> **Answer:** Before Fiber, React used a synchronous stack reconciler. Fiber turned the tree into a **singly-linked tree** where each "Fiber" is a unit of work with `child`, `sibling`, and `return` (parent) pointers.
 >
-> - **The Magic:** Because it's a linked list, React can stop the work, store the current pointer in a variable, yield to the browser (via `MessageChannel` or `requestIdleCallback`), and then "resume" exactly where it left off.
+> - **The Magic:** Because it's a linked tree, React can pause work at any Fiber, yield to the browser via `MessageChannel`, and continue or restart cleanly.
 
 ---
 
@@ -141,9 +142,9 @@ How does React's Lane Priority system resolve Priority Inversion?
 >
 > React resolves this via the Lanes system and cooperative scheduling:
 >
-> 1. **Cooperative Interruption:** When a high-priority update (SyncLane) arrives while a low-priority render (TransitionLane) is running, React's Scheduler checks `shouldYield()`. The low-priority loop yields immediately.
-> 2. **Discarding/Bailing Out:** React checks the incoming update lane. If it's a higher priority, React pauses and temporarily saves the WIP tree. It then starts a new render pass targeting _only_ the SyncLane update.
-> 3. **Lane Merging:** If the low-priority task has dependencies required by the high-priority task, React merges the lanes, raising the priority of the low-priority task (Priority Inheritance) to ensure both finish together, resolving the conflict.
+> 1. **Cooperative Interruption:** When a 5 ms slice expires (`shouldYield()` returns `true`), the low-priority `TransitionLane` render yields to the browser so urgent input events (`SyncLane`) can fire.
+> 2. **Discarding & Restarting:** `prepareFreshStack()` **discards** the partial `TransitionLane` WIP tree and runs a fresh render pass targeting _only_ the `SyncLane` update.
+> 3. **Update Queue Rebasing:** Once `SyncLane` commits, React restarts `TransitionLane` from the root (reusing memoized fibers) and rebases any skipped updates in `updateQueue` so state stays consistent.
 
 ---
 
@@ -389,7 +390,7 @@ Promise.resolve().then(() => console.log('2. Promise.then (Micro-task)'));
 
 queueMicrotask(() => console.log('3. queueMicrotask (Micro-task)'));
 
-print('End of Sync Script');
+console.log('End of Sync Script');
 ```
 
 **Console Output Sequence:**
@@ -398,10 +399,9 @@ print('End of Sync Script');
 2. `End of Sync Script`
 3. `2. Promise.then (Micro-task)` (Micro-tasks execute immediately after the current sync stack clears)
 4. `3. queueMicrotask (Micro-task)` (Micro-tasks continue executing until the queue is completely empty)
-5. `4. requestAnimationFrame (Render Phase)` (Runs during the next frame tick right before style/layout)
-6. `5. MessageChannel (Macro-task, unclamped)` (A message channel task runs as a clean, unclamped macro-task)
-7. `6. setTimeout (Macro-task, clamped)` (Subject to browser clamping/timer resolution, runs after the message event)
-8. `7. requestIdleCallback (Idle Period)` (Runs only when the browser has idle time left at the end of the frame)
+5. `5. MessageChannel (Macro-task, unclamped)` or `4. requestAnimationFrame` (If the next VSync frame boundary has not arrived yet, `MessageChannel` and `setTimeout(0)` run **before** `requestAnimationFrame`; when a frame tick is due, `rAF` runs right before paint)
+6. `6. setTimeout (Macro-task, clamped)` (Subject to browser clamping/timer resolution)
+7. `7. requestIdleCallback (Idle Period)` (Runs only when the browser has idle time left at the end of the frame)
 
 ---
 
@@ -447,6 +447,7 @@ This pattern is commonly used in high-performance scrolling libraries and animat
 
 ### Navigation:
 
-- **[Back: React Layout & General Internals](./index.md)**
-- **[Back: Core Engine & Architecture (Part 1)](./React_Deep_Dive_Internals.md)**
-- **[Back: Advanced Concurrency, Hooks & Telemetry (Part 2)](./React_Deep_Dive_Advanced.md)**
+- **[Back: React Internals Index](./index.md)**
+- **[01. Fiber, Lanes & Scheduling](./01_Fiber_Lanes_and_Scheduling.md)**
+- **[02. Hooks, State & Refs](./02_Hooks_State_and_Refs_Internals.md)**
+- **[06. Performance & Telemetry](./06_Performance_Diagnostics_and_Telemetry.md)**

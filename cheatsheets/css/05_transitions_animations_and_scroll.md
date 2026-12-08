@@ -39,6 +39,7 @@
     - [How to Stop Screen Elastic Bounce at Top and Bottom:](#how-to-stop-screen-elastic-bounce-at-top-and-bottom)
     - [`overscroll-behavior` Value Differences:](#overscroll-behavior-value-differences)
     - [🎯 Real-World Pairing: `overflow-auto` vs. `overflow-y-auto` with `overscroll-y-none`](#-real-world-pairing-overflow-auto-vs-overflow-y-auto-with-overscroll-y-none)
+    - [🔧 Flex \& Grid Scroll Bug: Why `min-h-0` (`min-height: 0`) Is Required](#-flex--grid-scroll-bug-why-min-h-0-min-height-0-is-required)
 - [10. The Mac vs. Windows Scrollbar Discrepancy \& `scrollbar-gutter`](#10-the-mac-vs-windows-scrollbar-discrepancy--scrollbar-gutter)
   - [The Problem: The 17px Layout Shift / Content Jitter](#the-problem-the-17px-layout-shift--content-jitter)
     - [The Bug in Action:](#the-bug-in-action)
@@ -572,6 +573,33 @@ body {
   overflow: hidden;
   overscroll-behavior: none; /* Kills both X & Y elastic pull-to-refresh on mobile */
 }
+```
+
+#### 🔧 Flex & Grid Scroll Bug: Why `min-h-0` (`min-height: 0`) Is Required
+
+```mermaid
+flowchart TD
+    Bug{"Scrollable Flex/Grid Panel Bug?"} -->|Panel grows instead of scrolling| MinH["Add min-h-0 (overrides min-height: auto)"]
+    Bug -->|Scroll leaks to outer page at edge| Overscroll["Add overscroll-contain (or overscroll-none)"]
+    Bug -->|Unwanted horizontal scrollbar| Axis["Use overflow-y-auto instead of overflow-auto"]
+    Bug -->|Must clip without any scrollbars| Clip["Use overflow-hidden"]
+```
+
+| Property / Class                          | What It Does                                                 | Use It When                                                              |
+| :---------------------------------------- | :----------------------------------------------------------- | :----------------------------------------------------------------------- |
+| **`overflow-auto`**                       | Adds scrollbars only on the axis (`x` or `y`) that overflows | Content size is unpredictable in both directions (tables, code blocks)   |
+| **`overflow-hidden`**                     | Clips overflow silently with no scrollbars                   | Masking rounded corners, image crops, or fixed non-scrolling shells      |
+| **`overflow-y-auto` / `overflow-x-auto`** | Scrolls only one axis; leaves the other axis default         | Vertical lists or drawers where a wide child should not add X scrollbars |
+| **`min-h-0`** (`min-height: 0`)           | Overrides default `min-height: auto` on a flex or grid child | Any flex/grid child that must shrink and scroll via `overflow-auto`      |
+
+```tsx
+/* Flex column shell where the middle panel scrolls without leaking scroll to <body> */
+<div className="flex h-screen flex-col">
+  <header className="shrink-0">Top Bar</header>
+  <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+    <LongMessageList />
+  </main>
+</div>
 ```
 
 ---

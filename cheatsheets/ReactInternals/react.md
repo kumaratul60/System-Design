@@ -335,6 +335,7 @@ Class components implementing `static getDerivedStateFromError()` and `component
 ```
 
 **Limitations (not caught by Error Boundaries):**
+
 - Event handlers (use `try`/`catch`).
 - Asynchronous code (`setTimeout`, `requestAnimationFrame`, unhandled promises).
 - Server-side rendering.
