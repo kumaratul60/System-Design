@@ -195,10 +195,11 @@ A deep dive into the 8 pillars of web performance:
 
 A curated collection of system design questions, architecture scaling strategies, and performance optimization techniques for senior engineering roles. Directly jump to detailed topics:
 
-- **[React Deep Dive: Layout Phase & General Internals](./cheatsheets/ReactInternals/index.md)**: Nuances on Ref accuracy, reference equality, and lifecycle leaks.
-- **[React Deep Dive: Core Engine & Architecture (Part 1)](./cheatsheets/ReactInternals/React_Deep_Dive_Internals.md)**: useRef stable instance storage, Virtual DOM reconciliation (Myers vs Zhang-Shasha algorithms), recursive Stack vs Concurrent Fiber, rendering pipeline (Render/Commit/Paint), state management quirks, `useSyncExternalStore` subscription tearing, and tricky hooks.
-- **[React Deep Dive: Advanced Concurrency & Hooks (Part 2)](./cheatsheets/ReactInternals/React_Deep_Dive_Advanced.md)**: Deep hook mechanics (circular update queue, eager bailouts, WorkTags), transition interruption, 32-bit bitmask Lanes priorities, bubbled-up `childLanes`, React 19 compiler integration, Actions and `useOptimistic` engine, selective hydration, and system telemetry auditing.
-- **[React Deep Dive: Grill Questions & Timing Cheat Sheet (Part 3)](./cheatsheets/ReactInternals/React_Deep_Dive_Cheat_Sheet.md)**: 14 Consolidated Senior/Staff level "Grill" questions, Internals quick-reference flags matrix, timing API differences, Event Loop execution stages, and high-performance Double-rAF animation synchronization pattern.
+- **[React Internals Hub](./cheatsheets/ReactInternals/index.md)**: Master architecture hub, rendering pipeline, and browser CRP.
+- **[React Internals Modular Series (01–06)](./cheatsheets/ReactInternals/01_Fiber_Lanes_and_Scheduling.md)**: Focused deep dives covering [01. Fiber, Lanes & Scheduling](./cheatsheets/ReactInternals/01_Fiber_Lanes_and_Scheduling.md), [02. Hooks, State & Timing](./cheatsheets/ReactInternals/02_Hooks_State_and_Refs_Internals.md), [03. Lifecycle, Portals, Context & Error Boundaries](./cheatsheets/ReactInternals/03_Lifecycle_Portals_Context_and_Error_Boundaries.md), [04. Reconciliation & JSX](./cheatsheets/ReactInternals/04_Reconciliation_Keys_and_JSX_Under_The_Hood.md), [05. Suspense, SSR & React 19](./cheatsheets/ReactInternals/05_Suspense_SSR_Hydration_and_React19.md), and [06. Performance & Telemetry](./cheatsheets/ReactInternals/06_Performance_Diagnostics_and_Telemetry.md).
+- **[The Evolution of React](./cheatsheets/ReactInternals/evolutionReact.md)**: React 15–19 engine timeline, Class vs. Functional, and Dumb vs. Smart (Container) component patterns.
+- **[React Deep Dive: Grill Questions & Timing Cheat Sheet](./cheatsheets/ReactInternals/React_Deep_Dive_Cheat_Sheet.md)**: 14 Senior/Staff-level "Grill" questions, Event Loop execution stages, and Double-rAF animation synchronization.
+- **[Payment Systems Part 1 (Cards, UPI, Gateways & Switching)](./cheatsheets/Payment_Systems_Part1_Cards_UPI_Gateways_and_Switching.md)** & **[Part 2 (Engineering, Security & Operations)](./cheatsheets/Payment_Systems_Part2_Engineering_Security_and_Operations.md)**: End-to-end payment rails, ISO 8583, UPI/NPCI, Gateways (Stripe/Razorpay), MoR (Paddle/Cleverbridge), Orchestrators (Juspay), 3DS2, idempotency, and double-entry ledgers.
 - **[Security Architecture](./cheatsheets/Security_Architect.md)**: Zero Trust, OAuth2/OIDC, XSS/CSRF mitigations, SSRF, SQLi, and compliance (GDPR, SOC 2, HIPAA).
 - **[Architecture & Scaling](./cheatsheets/Architecture_Scaling.md)**: Scaling patterns, database sharding, CAP/PACELC theorems, and distributed caching.
 - **[Performance Optimization](./cheatsheets/Performance_Optimization.md)**: Core Web Vitals diagnostic breakdown, image/font optimizations, and rendering patterns.
@@ -259,7 +260,7 @@ Modular, production-ready linting and test-runner automation architecture:
 
 ### 13. [Categorized Cheatsheets & Master Reference](./cheatsheets/README.md)
 
-Quick-lookup architectural cheat sheets spanning Database Selection, DOM/CSSOM, WASM & Web SDKs, React Fiber & Lanes, Redux Toolkit & Sagas, and Performance Optimization.
+Quick-lookup architectural cheat sheets spanning Database Selection, Payment Systems (Cards, UPI, Gateways, MoR), React Internals (`01`–`06`), Modern CSS (`css/index.md` & `evolutionCSS.md`), WASM & Web SDKs, and Performance Optimization.
 
 ### 14. [Testing & Quality Engineering Architecture](./Testing/README.md)
 
