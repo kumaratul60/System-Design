@@ -9,6 +9,7 @@ A chronological master reference mapping the historical evolution of styling par
 - [The Evolution of CSS: Architecture \& Specifications](#the-evolution-of-css-architecture--specifications)
   - [📑 Table of Contents](#-table-of-contents)
   - [The Styling Paradigm Flow](#the-styling-paradigm-flow)
+    - [Quick Evolution Summary](#quick-evolution-summary)
   - [1. Structured Paradigm Breakdowns](#1-structured-paradigm-breakdowns)
     - [Era 1: Inline \& Table-Based Layouts (Late 90s)](#era-1-inline--table-based-layouts-late-90s)
     - [Era 2: Centralized \& External CSS (CSS 1 \& 2)](#era-2-centralized--external-css-css-1--2)
@@ -42,28 +43,34 @@ A chronological master reference mapping the historical evolution of styling par
 ## The Styling Paradigm Flow
 
 ```mermaid
-flowchart TD
-    NoCSS["1. No CSS<br/>(HTML structure only)"] -->|External stylesheets| Ext["2. External CSS (styles.css)<br/>(Global cascade & !important wars)"]
-    Ext -->|Variables, nesting, mixins| Pre["3. Preprocessors (Sass / Less)<br/>(Deep nesting specificity bloat)"]
-    Pre -->|Scoped class names| Mod["4. CSS Modules & BEM<br/>(Zero global name collisions)"]
-    Mod -->|Styles beside components| CiJ["5. CSS-in-JS (Styled / Emotion)<br/>(Runtime overhead in SSR/RSC)"]
-    CiJ -->|Compose utilities fast| TW["6. Utility-First (Tailwind CSS)<br/>(Consistent tokens & tree-shaking)"]
-    TW -->|Accessible primitives & ownership| Shad["7. Headless (Radix) + shadcn/ui<br/>(Full code ownership & a11y)"]
-    Shad -->|Native browser specs| ModCSS["8. Modern Native CSS<br/>(Variables, Nesting, @layer, :has, @container, @scope)"]
+flowchart LR
+    subgraph Classic["1. Classic & Preprocessed CSS"]
+        NoCSS["No CSS / Inline"] -->|Duplication| Ext["External CSS"]
+        Ext -->|Variables & Mixins| Pre["Sass / Less"]
+        Pre -->|Collisions| Mod["BEM / CSS Modules"]
+    end
+
+    subgraph Modern["2. Component & Modern Native CSS"]
+        CiJ["CSS-in-JS"] -->|Runtime Cost| TW["Tailwind CSS"]
+        TW -->|Accessibility| Shad["Radix + shadcn/ui"]
+        Shad -->|Native Specs| ModCSS["Modern Native CSS (Variables, Nesting, Cascade Layers, Container Queries)"]
+    end
+
+    Mod -->|Component Scope| CiJ
 ```
 
 ### Quick Evolution Summary
 
-| Era | Problem | Solution | Key Trade-off |
-| :--- | :--- | :--- | :--- |
-| **Inline / Tables** | HTML had no presentation | `style=""` attributes | Impossible to reuse or theme |
-| **External CSS** | Styles duplicated across pages | `styles.css` | Global namespace collisions (`!important` wars) |
-| **Preprocessors** | CSS lacked variables and nesting | Sass / Less / Stylus | Build step + deep nesting specificity bloat |
-| **Methodologies / Modules** | `.card` and `.btn` collided across teams | BEM / CSS Modules | Verbose naming or bundler requirement |
-| **CSS-in-JS** | Styles separated from JS components | Styled Components / Emotion | Runtime JS overhead; friction with RSC |
-| **Utility-First** | Writing custom CSS files per component | Tailwind CSS | Long class strings in JSX |
-| **Headless + Tokens** | Accessible dialogs/dropdowns are hard to build | Radix UI + `shadcn/ui` + Design Tokens | Requires owning copied component code |
-| **Modern Native CSS** | Preprocessor and JS features needed natively | Variables, Nesting, `@layer`, `@scope`, `:has()`, `@container`, `oklch()`, View Transitions | Older browser fallbacks if targeting legacy IE/Safari |
+| Era                         | Problem                                        | Solution                                                                                    | Key Trade-off                                         |
+| :-------------------------- | :--------------------------------------------- | :------------------------------------------------------------------------------------------ | :---------------------------------------------------- |
+| **Inline / Tables**         | HTML had no presentation                       | `style=""` attributes                                                                       | Impossible to reuse or theme                          |
+| **External CSS**            | Styles duplicated across pages                 | `styles.css`                                                                                | Global namespace collisions (`!important` wars)       |
+| **Preprocessors**           | CSS lacked variables and nesting               | Sass / Less / Stylus                                                                        | Build step + deep nesting specificity bloat           |
+| **Methodologies / Modules** | `.card` and `.btn` collided across teams       | BEM / CSS Modules                                                                           | Verbose naming or bundler requirement                 |
+| **CSS-in-JS**               | Styles separated from JS components            | Styled Components / Emotion                                                                 | Runtime JS overhead. Friction with RSC                |
+| **Utility-First**           | Writing custom CSS files per component         | Tailwind CSS                                                                                | Long class strings in JSX                             |
+| **Headless + Tokens**       | Accessible dialogs/dropdowns are hard to build | Radix UI + `shadcn/ui` + Design Tokens                                                      | Requires owning copied component code                 |
+| **Modern Native CSS**       | Preprocessor and JS features needed natively   | Variables, Nesting, `@layer`, `@scope`, `:has()`, `@container`, `oklch()`, View Transitions | Older browser fallbacks if targeting legacy IE/Safari |
 
 ---
 

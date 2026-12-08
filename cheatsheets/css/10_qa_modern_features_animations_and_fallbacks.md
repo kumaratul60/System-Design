@@ -1,5 +1,7 @@
 # CSS Q&A: Modern Features, Animations & Fallbacks
 
+> **Navigation:** **[CSS Index](./index.md)** | **[Evolution of CSS](../evolutionCSS.md)** | **[Transitions, Animations & Scroll](./05_transitions_animations_and_scroll.md)**
+
 > Part 3 of the Master Architectural CSS Q&A Guide covering Motion Path perimeter tracing, native staggered animation indices, interactive form pseudoclasses, perceptually uniform color spaces (`oklch`), the feature adoption decision triad, and scroll-driven animation persistence.
 
 ---
@@ -202,6 +204,15 @@ background: color-mix(in oklch, var(--primary) 20%, white);
 
 ### Architectural Decision Triad for Modern CSS Standards
 
+```mermaid
+flowchart TD
+    NewCSS["Evaluate Modern CSS Feature"] --> Q1{"1. Progressive Enhancement?<br/>(Core UX works without it)"}
+    Q1 -->|Yes| UseDirect["Ship Directly (for example, interpolate-size)"]
+    Q1 -->|No| Q2{"2. Simple Cascade Fallback?<br/>(Older engines ignore new rule)"}
+    Q2 -->|Yes| Cascade["Declare Fallback First, Modern Second (hex -> oklch)"]
+    Q2 -->|No| Support["3. Wrap Divergent Layout in @supports (...)"]
+```
+
 When evaluating whether to adopt emerging or modern CSS specifications, use this 3-question evaluation framework:
 
 #### 1. Is it a Progressive Enhancement?
@@ -248,8 +259,8 @@ When evaluating whether to adopt emerging or modern CSS specifications, use this
 #### 3. Am I okay with a slightly different approach via Feature Queries (`@supports`)?
 
 - **Core Concept**: Does the feature require an alternative structural layout when unsupported?
-- **Example**: CSS Masonry / `grid-lanes`.
-- **Architectural Rationale**: If you want to build a layout with cutting-edge CSS features like `grid-lanes` (Masonry layout, currently supported experimentally in Safari), you can use `@supports` to provide a standard CSS Grid or Flexbox fallback version, safely wrapping the divergent layout logic in a separate block.
+- **Example**: CSS Masonry (`grid-template-rows: masonry` / `display: grid-lanes`).
+- **Architectural Rationale**: Masonry is still evolving (`grid-template-rows: masonry` in Firefox flags vs. `display: grid-lanes` in newer CSSWG/WebKit drafts). Use `@supports` to provide a standard CSS Grid or Flexbox fallback, safely wrapping the experimental layout in a separate block.
 
 ```css
 /* 1. Standard CSS Grid Fallback */
