@@ -1,5 +1,7 @@
 # Infinite Scroll with React & TypeScript
 
+
+
 A production-ready, interview-grade implementation of Infinite Scroll in React and TypeScript consuming the DummyJSON Products API (`https://dummyjson.com/products`).
 
 This project demonstrates two distinct infinite scrolling paradigms:
@@ -20,6 +22,13 @@ This project demonstrates two distinct infinite scrolling paradigms:
 6. **Initial Load**: Automatically fires the initial request with `limit=10, skip=0`.
 
 ---
+
+### - Infinite scroll decides what you load. Virtualization decides what you draw.
+
+## 𝗛𝗼𝘄 𝗜 𝘄𝗼𝘂𝗹𝗱 𝗽𝗶𝗰𝗸
+- When it is a feed then infinite scroll, with virtualization once sessions get long.
+- Search results or an admin table: pagination, with virtualization if a single page holds many rows.
+- A very long list on one page: virtualization.
 
 ## Architectural Deep Dive
 
@@ -97,7 +106,7 @@ const [totalProductsCount, setTotalProductsCount] = useState<number | null>(null
 
 ### 4. Simplified Refs (No Complex Sets)
 
-Previous iterations used multiple `Set` references (`fetchedSkipsRef`, `seenProductIdsRef`) which added unnecessary complexity. 
+Previous iterations used multiple `Set` references (`fetchedSkipsRef`, `seenProductIdsRef`) which added unnecessary complexity.
 
 `AppNew.tsx` simplifies this to just two clean refs:
 1. `sentinelElementRef`: Ref pointing directly to the sentinel DOM node `<div ref={sentinelElementRef} />`.
