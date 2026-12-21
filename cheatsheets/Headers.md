@@ -592,6 +592,7 @@ Modern microservices, payment gateways, and high-scale distributed architectures
 2. **Accept vs. Content-Type:** Accept is what the client wants; Content-Type describes what's being sent.
 3. **ETag vs. If-Modified-Since:** ETag uses a unique hash; If-Modified-Since uses timestamps.
 4. **Cookie vs. Set-Cookie:** Set-Cookie instructs storage; Cookie sends stored data.
+5. **What SOP Blocks vs. Allows:** The Same-Origin Policy (SOP) blocks **cross-origin reads** (reading `fetch()`/`XHR` responses, cross-origin DOM, and storage), not **cross-origin writes** (`<form>` posts, links) or **embedding** (`<img>`, `<script>`, `<iframe>`). See [CORS & SOP Guide](../Security/CORS/README.md) for the full breakdown.
 
 ---
 

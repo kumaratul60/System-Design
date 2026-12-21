@@ -4,9 +4,10 @@ This document covers critical server-side vulnerabilities: **Server-Side Request
 
 ---
 
-## 1. Server-Side Request Forgery (SSRF)
+## 1. Server-Side Request Forgery (SSRF — CWE-918)
 
-SSRF is a vulnerability where an attacker forces a server to make requests to unintended locations. This is typically used to target internal systems that are not accessible from the public internet.
+SSRF (**CWE-918**) lets an attacker force a server to send requests to an attacker-chosen destination.
+The server sends the request from **its own network position and trust**, exposing internal systems unreachable from the internet.
 
 ### How it Works (The Attack Flow)
 
@@ -16,6 +17,36 @@ _(Note: Imagine a diagram where a Hacker sends a payload to a Web Server, which 
 1.  **Hacker** sends a request to the **Web Server** containing a malicious URL.
 2.  The **Web Server** (vulnerable) fetches the URL without proper validation.
 3.  The request hits an **Internal Service** (e.g., a database, an admin panel, or cloud metadata) within the **Private Network**.
+
+### Why Doesn't the Firewall Stop SSRF?
+
+```mermaid
+flowchart LR
+    A[Attacker] -->|"1. ?url=http://169.254.169.254/..."| FW["Perimeter Firewall<br/>(Allows HTTPS to Web Server)"]
+    FW -->|"2. Forwarded"| S["Web Server<br/>(Inside Trusted Network)"]
+    S -->|"3. Request originates from trusted IP<br/>(bypasses perimeter firewall)"| M["Internal Service /<br/>Metadata (169.254.169.254)"]
+```
+
+- **Inbound traffic looks normal:** A request like `POST /preview` (`url=http://10.0.0.7/admin`) is standard public HTTPS, so the firewall allows it.
+- **The second request starts inside:** The app server sends the outbound fetch from a trusted internal IP, hitting services with weak or no auth (`localhost` admin panels, passwordless Redis, or `169.254.169.254` metadata).
+- **Confused Deputy:** The firewall sees an authorized internal server making a request; it cannot tell that the destination URL came from untrusted user input.
+- **Defense:** Stop SSRF with **application-level URL/IP allowlisting** (blocking private/loopback/link-local CIDRs, `file://` schemes, and DNS rebinding), **strict egress filtering**, and **AWS IMDSv2** (session-token required for metadata).
+
+### The Three Flavors of SSRF
+
+| Flavor                  | How It Works                                                                                | Example / Impact                                                                              |
+| :---------------------- | :------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------- |
+| **Full (In-Band)**      | The server returns the fetched response directly to the attacker.                           | Link preview returns the HTML of `http://10.0.0.7/admin` inside the preview card.             |
+| **Blind (Out-of-Band)** | The server does not return the response; the attacker observes side effects or callbacks.   | Webhook or background job triggers an internal action or calls an attacker-controlled server. |
+| **Partial**             | The attacker controls only part of the URL (e.g., path or query) rather than the full host. | Path traversal (`../admin`) redirects an internal API call to an unintended endpoint.         |
+
+### Where SSRF Hides (Rarely a Field Named "URL")
+
+- **Link previews:** Chat/social apps fetching metadata from user-pasted links.
+- **Webhooks:** User-supplied callback URLs invoked asynchronously by the server (often **Blind SSRF**).
+- **Import from URL:** "Set avatar from link" or file importers—some URL libraries accept `file:///etc/passwd` in addition to `http://`.
+- **PDF & HTML renderers:** Headless browsers rendering `<iframe src="http://169.254.169.254/">` inside user notes and embedding the result in the generated PDF.
+- **XML parsers (XXE):** External entity resolution in `DOCTYPE` declarations fetching internal URLs or local files.
 
 ### Vulnerable Example: Unvalidated User Input
 
