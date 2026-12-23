@@ -63,17 +63,17 @@ In modern frontend architecture, most bugs, performance bottlenecks, and acciden
                              link share, navigation?
                                            ▼
                                    5. MUTABILITY
-                            Does the user change it,
-                              or does the world?
+                           User-driven, state machine,
+                               or async external?
 ```
 
 ### The 5 Interrogation Questions
 
-1. **Ownership**: Who is the authoritative source of truth? (Server database, browser URL, or local client memory?)
-2. **Lifetime**: When does this data expire or get destroyed? (Component unmount, page route change, tab close, or user logout?)
-3. **Cardinality**: How many components need this data? (Single component tree vs. 10 unrelated views across the app?)
-4. **Persistence**: Does it need to survive a page refresh, browser back button, or link sharing via URL?
-5. **Mutability**: Who mutates it? (User keystrokes/toggles vs. asynchronous external background updates?)
+1. **Ownership** _(Who is the source of truth: Client, Server, or URL?)_ — Prevents copying server state into global client stores.
+2. **Lifetime** _(When does it die: unmount, route change, session, or never?)_ — Maps state to component, router, or session boundaries.
+3. **Cardinality** _(1 component, a subtree, or unrelated views?)_ — Separates local state (`useState`) from shared/global stores.
+4. **Persistence** _(Survive refresh, back button, or link sharing?)_ — Separates in-memory state from URL params and `localStorage`/DB.
+5. **Mutability** _(User-driven, finite-state transitions, or external async updates?)_ — Separates high-frequency UI input, strict workflows (`XState`/`useReducer`), and background server sync.
 
 > **Core Rule:** Answer these five questions and the value **sorts itself into the correct bucket**.
 
@@ -85,7 +85,7 @@ In modern frontend architecture, most bugs, performance bottlenecks, and acciden
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────┐
-│ useState ➔ local   │   TanStack Query ➔ server   │   XState ➔ workflow          │
+│ useState ➔ local   │   TanStack Query ➔ server   │   XState ➔ workflow           │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -168,9 +168,11 @@ Understanding the exact sequence of events, side-effect boundaries, and re-rende
 
 ### 4.1. `useState` (Native Local State)
 
-#### Flow Pipeline Formula
+> **5-Stage State Lifecycle:** `Initialize → Enqueue → Render → Commit/Paint → Teardown`
 
-$$\text{UI} \xrightarrow{\text{setter(newValue)}} \text{State updates} \xrightarrow{\text{Fiber schedule}} \text{UI re-renders} \xrightarrow{\text{useEffect(..., [dep]) runs fetch}} \text{Promise resolves} \xrightarrow{\text{setter(data)}} \text{UI re-renders} \xrightarrow{\text{dep change}} \text{useEffect re-runs}$$
+#### Flow Pipeline Formula (Mount / Update / Unmount)
+
+$$\text{Mount: } \text{mountState(init)} \xrightarrow{\text{create hook node}} \text{Render} \xrightarrow{\text{Commit}} \text{Idle} \xrightarrow{\text{setter(next)}} \text{queue.pending} \xrightarrow{\text{Object.is bailout or Fiber schedule}} \text{Re-render} \xrightarrow{\text{Commit}} \text{Unmount (discard hook list)}$$
 
 #### Sequence Diagram
 
@@ -179,30 +181,42 @@ sequenceDiagram
     autonumber
     actor User as User / UI
     participant Comp as Component (Fiber)
-    participant Hook as useState Hook
-    participant Effect as useEffect Hook
-    participant API as Async API / Network
+    participant Hook as useState (memoizedState)
+    participant Scheduler as Fiber Scheduler & Commit
+    participant Effect as useEffect (Optional Side Effect)
 
-    User->>Comp: Trigger interaction (e.g., input / click)
-    Comp->>Hook: setter(newValue)
-    Hook-->>Comp: Enqueue state change & schedule re-render
-    Comp->>Comp: Re-render component with new state
-    Comp->>Effect: Run effect because dependency changed
-    Effect->>API: Execute async fetch()
-    API-->>Effect: Promise resolves with payload
-    Effect->>Hook: setter(payload)
-    Hook-->>Comp: Enqueue next state update
-    Comp->>Comp: Re-render UI with resolved data
+    Note over Comp,Hook: 1. Mount Phase
+    Comp->>Hook: mountState(initialValue)
+    Hook-->>Comp: Allocate hook node & return [state, setter]
+    Comp->>Scheduler: Render & Commit initial DOM
+
+    Note over User,Effect: 2. Update Phase
+    User->>Comp: Trigger event (click / input)
+    Comp->>Hook: setter(nextValueOrUpdater)
+    Hook->>Hook: Append to queue.pending & check Object.is bailout
+    alt Value unchanged (Object.is === true & NoLanes)
+        Hook-->>Comp: Eager bailout (skip re-render)
+    else Value changed
+        Hook->>Scheduler: Enqueue Fiber update (batched in React 18+)
+        Scheduler->>Comp: Re-render with reduced state
+        Comp->>Scheduler: Commit DOM mutations & browser paint
+        opt Passive effect watches state
+            Scheduler->>Effect: Run cleanup, then useEffect() after paint
+        end
+    end
+
+    Note over Comp,Hook: 3. Unmount Phase
+    Comp-xHook: Discard fiber.memoizedState hook linked list
 ```
 
 #### Detailed Explanation & Edge Cases
 
-- **Reactivity Mechanism**: React fiber reconciliation. Calling `setState` triggers a scheduled re-render of the declaring component and its descendants (unless memoized with `React.memo`).
-- **Async Handling**: Side effects cannot run during render; they must be deferred to `useEffect`.
+- **Reactivity Mechanism**: React Fiber reconciliation. `useState` is built on `useReducer` (`basicStateReducer`) and stores state in a singly-linked list (`fiber.memoizedState`). Calling `setter` appends to `queue.pending`, performs an eager `Object.is(next, prev)` bailout when idle, and otherwise schedules a batched re-render.
+- **Side-Effect Boundary**: `useState` itself has no async or network lifecycle. Side effects belong in `useEffect` (which runs **after** Commit and browser paint) or, for server data, a dedicated server-state cache (`TanStack Query`, `RTK Query`).
 - **Pitfalls & Gotchas**:
-  - **Stale Closures**: Callbacks captured in previous renders reference stale state values.
-  - **Race Conditions**: If dependency changes rapidly, responses from earlier requests may resolve _after_ newer requests, overwriting fresh data with stale results (requires `AbortController` or cancellation flag cleanup).
-  - **Waterfall Requests**: Nesting child components that fetch inside `useEffect` causes sequential network waterfalls.
+  - **Stale Closures & Batching**: Calling `setCount(count + 1)` multiple times in one handler reads the same closed-over `count`. Use functional updaters (`setCount(c => c + 1)`).
+  - **In-Place Mutation**: Mutating an array or object in place preserves its reference; `Object.is(next, prev)` evaluates to `true` and React skips re-rendering.
+  - **Manual `useEffect` Fetch Anti-Pattern**: Fetching inside `useEffect` on state changes risks **race conditions** (requiring `AbortController` cleanup) and **network waterfalls** in nested components.
 
 ---
 
@@ -1100,15 +1114,16 @@ export function LoginScreen() {
 
 ### 10.3. React Context vs. XState Context (Architectural Comparison)
 
-| Dimension | React Context (`React.createContext`) | XState Context (`machine.context`) |
-| :--- | :--- | :--- |
-| **What it is** | A **transport / dependency injection pipe** to avoid prop drilling. | The **extended quantitative memory** of a Finite State Machine / Actor. |
-| **State Logic** | None. It passes whatever raw state/setter you provide. | Strict, deterministic transitions governed by states, guards, and pure `assign()` actions. |
-| **Re-render Scope** | **All consumers re-render** when the context reference changes (no built-in selectors). | **Surgical re-renders** via `useSelector(actor, s => s.context.prop)`. |
-| **Runtime Boundary** | Bound 100% to the **React Component Tree** hierarchy. | **Framework-agnostic**. Lives in the Actor runtime (Node.js, Workers, React). |
-| **Mutations** | Arbitrary setter functions (`setState`, `dispatch`). | Explicit **Events** evaluated against machine transition rules. |
+| Dimension            | React Context (`React.createContext`)                                                   | XState Context (`machine.context`)                                                         |
+| :------------------- | :-------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| **What it is**       | A **transport / dependency injection pipe** to avoid prop drilling.                     | The **extended quantitative memory** of a Finite State Machine / Actor.                    |
+| **State Logic**      | None. It passes whatever raw state/setter you provide.                                  | Strict, deterministic transitions governed by states, guards, and pure `assign()` actions. |
+| **Re-render Scope**  | **All consumers re-render** when the context reference changes (no built-in selectors). | **Surgical re-renders** via `useSelector(actor, s => s.context.prop)`.                     |
+| **Runtime Boundary** | Bound 100% to the **React Component Tree** hierarchy.                                   | **Framework-agnostic**. Lives in the Actor runtime (Node.js, Workers, React).              |
+| **Mutations**        | Arbitrary setter functions (`setState`, `dispatch`).                                    | Explicit **Events** evaluated against machine transition rules.                            |
 
 #### The Synergy Pattern: Providing an XState Actor via React Context
+
 The recommended production approach combines both primitives: React Context provides the **stable Actor reference** down the component tree (zero re-renders), while child components read from the Actor using **`useSelector`** for fine-grained re-renders.
 
 ```tsx
@@ -1122,11 +1137,7 @@ const AuthActorContext = createContext<AuthActorRef | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const actorRef = useActorRef(authMachine);
-  return (
-    <AuthActorContext.Provider value={actorRef}>
-      {children}
-    </AuthActorContext.Provider>
-  );
+  return <AuthActorContext.Provider value={actorRef}>{children}</AuthActorContext.Provider>;
 }
 
 // Selector hook: only re-renders when userId changes

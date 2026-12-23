@@ -1,6 +1,6 @@
 # Advanced Frontend State Architecture & Production Patterns
 
-> **Companion Guide to [State Management Master Cheat Sheet](state-management.md)**  
+> **Companion Guide to [State Management Master Cheat Sheet](state-management.md)**
 > Covers **Atomic State & Signals**, **Form State Engineering**, **Optimistic UI & Offline Outbox Patterns**, **Cross-Tab Synchronization**, **SSR Hydration Mismatch Safety**, and **Production Performance Traps & Memory Leaks**.
 
 ---
@@ -33,7 +33,7 @@
 
 ## Architectural Taxonomy: The Advanced Tier
 
-While classical state management models applications using **Top-Down stores** (Redux, Zustand) or **Local Closures** (`useState`), modern enterprise frontend engineering demands solutions for **high-frequency mutations**, **distributed browser tabs**, **network resilience**, and **zero-lag user input**.
+While classical state management models applications using **Top-Down stores** (Redux, Zustand) or **Local Closures** (`useState`: `Initialize → Enqueue → Render → Commit/Paint → Teardown`), modern enterprise frontend engineering demands solutions for **high-frequency mutations**, **distributed browser tabs**, **network resilience**, and **zero-lag user input** (classified by the [5 Interrogation Questions](state-management.md#the-5-interrogation-questions)).
 
 ```
                         ADVANCED FRONTEND STATE CAPABILITIES
@@ -90,7 +90,7 @@ export const resetAllAtom = atom(
   (get, set) => {
     set(textAtom, '');
     set(countAtom, 0);
-  }
+  },
 );
 
 // 4. Asynchronous Atom with Suspense Support
@@ -131,7 +131,7 @@ export function Counter() {
 
   return (
     <div>
-      {/* 
+      {/*
         Passing signal directly to JSX text node attaches a DOM-level subscription.
         Clicking the button updates the DOM directly.
         Counter() function DOES NOT RE-RENDER!
@@ -182,14 +182,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 
 // 1. Immutable Schema Specification
-const registrationSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ['confirmPassword'],
-});
+const registrationSchema = z
+  .object({
+    email: z.string().email('Invalid email address'),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ['confirmPassword'],
+  });
 
 type RegistrationFormData = z.infer<typeof registrationSchema>;
 
@@ -227,9 +229,7 @@ export function RegistrationForm() {
       <div>
         <label>Confirm Password</label>
         <input type="password" {...register('confirmPassword')} />
-        {errors.confirmPassword && (
-          <span className="error">{errors.confirmPassword.message}</span>
-        )}
+        {errors.confirmPassword && <span className="error">{errors.confirmPassword.message}</span>}
       </div>
 
       <button type="submit" disabled={isSubmitting}>
@@ -307,7 +307,7 @@ export function useUpdateTodo() {
 
       // 3. Optimistically update the cache
       queryClient.setQueryData<Todo[]>(['todos'], (old = []) =>
-        old.map((todo) => (todo.id === newTodo.id ? { ...todo, ...newTodo } : todo))
+        old.map((todo) => (todo.id === newTodo.id ? { ...todo, ...newTodo } : todo)),
       );
 
       // 4. Return context containing the snapshot
@@ -361,6 +361,7 @@ When users perform actions offline (e.g. mobile app, field operations), mutation
 ### 4.1. The Desynchronization Hazard
 
 A user has **Tab A (Cart)** and **Tab B (Settings)** open:
+
 - In Tab B, the user clicks **Logout**.
 - In Tab A, stale authentication tokens remain in memory. The user attempts to checkout, triggering unauthorized API exceptions or corrupted orders.
 
@@ -377,9 +378,7 @@ export type AuthMessage =
   | { type: 'TOKEN_REFRESHED'; token: string }
   | { type: 'CART_UPDATED'; itemCount: number };
 
-const channel = typeof window !== 'undefined'
-  ? new BroadcastChannel('app_state_sync_bus')
-  : null;
+const channel = typeof window !== 'undefined' ? new BroadcastChannel('app_state_sync_bus') : null;
 
 export const broadcastStateChange = (message: AuthMessage) => {
   channel?.postMessage(message);
@@ -452,9 +451,7 @@ export function ThemeToggle() {
   // Client renders 'dark' (reads from localStorage)
   // React throws: "Text content did not match. Server: 'light' Client: 'dark'"
   const [theme, setTheme] = useState(
-    typeof window !== 'undefined'
-      ? localStorage.getItem('theme') || 'light'
-      : 'light'
+    typeof window !== 'undefined' ? localStorage.getItem('theme') || 'light' : 'light',
   );
 
   return <div>Active Theme: {theme}</div>;
@@ -549,14 +546,12 @@ export default function UsersList() {
 ```tsx
 // ❌ WRONG: Array.filter() returns a BRAND NEW array reference every render tick.
 // useSelector detects prev !== next by reference, forcing component to re-render indefinitely or unnecessarily.
-const activeUsers = useAppSelector((state) =>
-  state.users.items.filter((u) => u.isActive)
-);
+const activeUsers = useAppSelector((state) => state.users.items.filter((u) => u.isActive));
 
 // ✅ CORRECT FIX: Memoize using createSelector or useShallow
 const selectActiveUsers = createSelector(
   [(state: RootState) => state.users.items],
-  (items) => items.filter((u) => u.isActive) // Recalculates ONLY when items array reference changes
+  (items) => items.filter((u) => u.isActive), // Recalculates ONLY when items array reference changes
 );
 const activeUsers = useAppSelector(selectActiveUsers);
 ```
@@ -579,7 +574,7 @@ const { name, email } = useUserStore(
   useShallow((state) => ({
     name: state.name,
     email: state.email,
-  }))
+  })),
 );
 ```
 
