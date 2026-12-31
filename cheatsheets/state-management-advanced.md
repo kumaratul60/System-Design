@@ -152,7 +152,7 @@ export function Counter() {
 
 Putting form inputs into `useState` at the form root or into global state creates an immediate performance bottleneck:
 
-$$\text{Keystroke (16ms budget)} \rightarrow \text{Root State Update} \rightarrow \text{Full Form Re-render (50+ inputs)} \rightarrow \text{Layout \& Paint} \rightarrow \text{Input Lag / Frame Drop}$$
+$$\text{Keystroke (16ms budget)} \rightarrow \text{Root State Update} \rightarrow \text{Full Form Re-render (50+ inputs)} \rightarrow \text{Layout and Paint} \rightarrow \text{Input Lag / Frame Drop}$$
 
 ```
 ANTI-PATTERN: Controlled Form-Level State         BEST PRACTICE: Uncontrolled with Subscriptions
@@ -246,7 +246,9 @@ export function RegistrationForm() {
 
 ### 3.1. The Optimistic Rollback Lifecycle
 
-$$\text{User Click} \rightarrow \text{Snapshot Current Cache} \rightarrow \text{Mutate Local Cache Instantly (Optimistic)} \rightarrow \text{Trigger HTTP Request} \rightarrow \begin{cases} \mathbf{Success:} & \text{Confirm \& Replace Temporary ID} \\ \mathbf{Failure:} & \text{Rollback Cache to Snapshot \& Toast Error} \end{cases}$$
+```math
+\text{User Click} \rightarrow \text{Snapshot Current Cache} \rightarrow \text{Mutate Local Cache Instantly (Optimistic)} \rightarrow \text{Trigger HTTP Request} \rightarrow \begin{cases} \mathbf{Success:} & \text{Confirm and Replace Temporary ID} \\ \mathbf{Failure:} & \text{Rollback Cache to Snapshot and Toast Error} \end{cases}
+```
 
 #### Mermaid Sequence Diagram
 

@@ -442,7 +442,7 @@ sequenceDiagram
 
 #### Flow Pipeline Formula
 
-$$\text{UI} \xrightarrow{\text{actor.send(event)}} \text{Actor} \xrightarrow{} \text{Machine (reads current state + context + event)} \xrightarrow{} \text{Transition fn checks conditions \& returns } \{ \text{target}, \text{context} \} + \text{enq(...) effects} \xrightarrow{} \text{Actor commits snapshot \& context} \xrightarrow{} \text{Actor executes effects (API / spawn / emit / sendTo)} \xrightarrow{} \text{Async/external result emits new event} \xrightarrow{\text{actor.send(nextEvent)}} \text{Machine transitions to next state / retry} \xrightarrow{} \text{UI re-renders}$$
+$$\text{UI} \xrightarrow{\text{actor.send(event)}} \text{Actor} \xrightarrow{} \text{Machine (reads current state + context + event)} \xrightarrow{} \text{Transition fn checks conditions and returns } \lbrace \text{target}, \text{context} \rbrace + \text{enq(...) effects} \xrightarrow{} \text{Actor commits snapshot and context} \xrightarrow{} \text{Actor executes effects (API / spawn / emit / sendTo)} \xrightarrow{} \text{Async/external result emits new event} \xrightarrow{\text{actor.send(nextEvent)}} \text{Machine transitions to next state / retry} \xrightarrow{} \text{UI re-renders}$$
 
 #### Sequence Diagram
 
@@ -450,31 +450,31 @@ $$\text{UI} \xrightarrow{\text{actor.send(event)}} \text{Actor} \xrightarrow{} \
 sequenceDiagram
     autonumber
     actor User as User / UI
-    participant Actor as State Machine Actor
+    participant MachineActor as State Machine Actor
     participant Engine as Transition Engine (Pure)
     participant EffectQ as Enqueued Actions Queue
     participant Ext as External Service / Child Actor
 
-    User->>Actor: actor.send({ type: "SUBMIT_PAYMENT", amount: 100 })
-    Actor->>Engine: Evaluate: (currentState="idle", context, event)
+    User->>MachineActor: actor.send({ type: "SUBMIT_PAYMENT", amount: 100 })
+    MachineActor->>Engine: Evaluate: (currentState="idle", context, event)
     Engine->>Engine: Validate guards (isAmountValid === true)
-    Engine-->>Actor: Returns { target: "authorizing", context, actions: [enq.assign, enq.sendTo] }
-    Actor->>Actor: Commit snapshot { value: "authorizing", context }
-    Actor-->>User: UI re-renders (Displays Authorization Progress)
-    Actor->>EffectQ: Flush & execute enqueued side effects
+    Engine-->>MachineActor: Returns { target: "authorizing", context, actions: [enq.assign, enq.sendTo] }
+    MachineActor->>MachineActor: Commit snapshot { value: "authorizing", context }
+    MachineActor-->>User: UI re-renders (Displays Authorization Progress)
+    MachineActor->>EffectQ: Flush & execute enqueued side effects
     EffectQ->>Ext: Invoke payment gateway API / spawn actor
     alt Payment Authorized
-        Ext-->>Actor: Emits event: { type: "PAYMENT_SUCCESS", txId: "tx_123" }
-        Actor->>Engine: Evaluate: (currentState="authorizing", event)
-        Engine-->>Actor: Returns { target: "confirmed", context }
-        Actor->>Actor: Commit snapshot { value: "confirmed" }
-        Actor-->>User: UI re-renders (Receipt & Success Screen)
+        Ext-->>MachineActor: Emits event: { type: "PAYMENT_SUCCESS", txId: "tx_123" }
+        MachineActor->>Engine: Evaluate: (currentState="authorizing", event)
+        Engine-->>MachineActor: Returns { target: "confirmed", context }
+        MachineActor->>MachineActor: Commit snapshot { value: "confirmed" }
+        MachineActor-->>User: UI re-renders (Receipt & Success Screen)
     else Payment Declined / Network Error
-        Ext-->>Actor: Emits event: { type: "PAYMENT_FAILURE", error: "Card Expired" }
-        Actor->>Engine: Evaluate: (currentState="authorizing", event)
-        Engine-->>Actor: Returns { target: "failed", context: { error } }
-        Actor->>Actor: Commit snapshot { value: "failed", context }
-        Actor-->>User: UI re-renders (Error banner + Retry action)
+        Ext-->>MachineActor: Emits event: { type: "PAYMENT_FAILURE", error: "Card Expired" }
+        MachineActor->>Engine: Evaluate: (currentState="authorizing", event)
+        Engine-->>MachineActor: Returns { target: "failed", context: { error } }
+        MachineActor->>MachineActor: Commit snapshot { value: "failed", context }
+        MachineActor-->>User: UI re-renders (Error banner + Retry action)
     end
 ```
 
