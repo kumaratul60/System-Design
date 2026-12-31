@@ -153,18 +153,18 @@ Understanding the exact sequence of events, side-effect boundaries, and re-rende
 
 ```mermaid
 flowchart TD
-    T["1. Trigger [Always]: event, async callback, or effect calls setState(nextValueOrUpdater)"]
-    Q["2. Lane & Enqueue [Always]: requestUpdateLane() stamps lane; append update to queue.pending"]
-    B{"3. Eager Bailout: not in render, fiber & (alternate === null or idle) & Object.is(next, prev)?"}
-    Skip["Stop: skip render & scheduling"]
-    S["4. Schedule [Always if not bailed]: DOM Sync uses microtask; flushSync() is sync; concurrent uses 5 ms MessageChannel"]
-    R1["5. Render — Top-Down [Always if not bailed]: beginWork() reconciles elements (O(1) bailout skips unchanged subtrees)"]
-    R2["6. Render — Bottom-Up [Always if not bailed]: completeWork() bubbles subtreeFlags (prop diff: React 18 here, React 19 in Mutation)"]
-    C1["7. Commit — Before Mutation [Conditional]: schedule passive effects (start of commitRootImpl) & run getSnapshotBeforeUpdate()"]
-    C2["8. Commit — Mutation [Always swap, Conditional DOM]: useInsertionEffect() -> useLayoutEffect() cleanup & ref detach -> DOM writes -> swap root.current"]
-    C3["9. Commit — Layout [Conditional, blocks paint]: attach changed refs & run useLayoutEffect() setup if deps changed"]
-    P["10. Browser Frame / VSync [Conditional]: runs only if DOM or CSS changed (see fast paths below)"]
-    E["11. Passive Effects [Conditional, async post-paint]: MessageChannel runs useEffect() if deps changed"]
+    T["1. Trigger (Always)<br/>Event, async callback, or effect<br/>calls setState(nextValueOrUpdater)"]
+    Q["2. Lane & Enqueue (Always)<br/>requestUpdateLane() stamps lane<br/>and appends to queue.pending"]
+    B{"3. Eager Bailout?<br/>Not in render, idle fiber/alternate,<br/>and Object.is(next, prev)"}
+    Skip["Stop<br/>Skip render and scheduling"]
+    S["4. Schedule (If not bailed)<br/>DOM Sync: microtask | flushSync: sync<br/>Concurrent: 5 ms MessageChannel"]
+    R1["5. Render: Top-Down (If not bailed)<br/>beginWork() reconciles elements<br/>O(1) bailout skips unchanged subtrees"]
+    R2["6. Render: Bottom-Up (If not bailed)<br/>completeWork() bubbles subtreeFlags<br/>Prop diff: React 18 here, R19 Mutation"]
+    C1["7. Commit: Before Mutation (Cond.)<br/>Schedule passive effects in commitRootImpl<br/>Run getSnapshotBeforeUpdate()"]
+    C2["8. Commit: Mutation (Swap / Cond. DOM)<br/>useInsertionEffect(), layout cleanup &<br/>ref detach, DOM writes, swap root.current"]
+    C3["9. Commit: Layout (Cond., blocks paint)<br/>Attach changed refs & run<br/>useLayoutEffect() setup if deps changed"]
+    P["10. Browser Frame / VSync (Cond.)<br/>Runs only if DOM or CSS changed<br/>(see fast paths table below)"]
+    E["11. Passive Effects (Cond., post-paint)<br/>MessageChannel runs useEffect()<br/>if deps changed"]
 
     T --> Q --> B
     B -- "Yes" --> Skip
