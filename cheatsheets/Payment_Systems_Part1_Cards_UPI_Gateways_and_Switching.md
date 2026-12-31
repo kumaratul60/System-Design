@@ -2,38 +2,39 @@
 
 > **Quick Summary:** How money moves across Cards, UPI, Payment Gateways, ATMs, and Vouchers, including the actors, protocols, and tech stacks.
 
-> **Navigation**: **[Part 1: Cards, UPI, Gateways & Switching](Payment_Systems_Part1_Cards_UPI_Gateways_and_Switching.md)** | **[Part 2: Engineering, Security & Operations](Payment_Systems_Part2_Engineering_Security_and_Operations.md)**
+> **Navigation**: **[Part 1: Cards, UPI, Gateways & Switching](Payment_Systems_Part1_Cards_UPI_Gateways_and_Switching.md)** | **[Part 2: Engineering, Security & Operations](Payment_Systems_Part2_Engineering_Security_and_Operations.md)** | **[Part 3: Concurrency, Edge Cases & Providers](Payment_Systems_Part3_Concurrency_Edge_Cases_and_Providers.md)**
 
 ---
 
 ## Table of Contents
 
-- [Payment Modes, Cards, UPI, Gateways \& Switching (Part 1)](#payment-modes-cards-upi-gateways--switching-part-1)
-  - [Table of Contents](#table-of-contents)
-  - [1. Payment Modes Comparison Matrix](#1-payment-modes-comparison-matrix)
-  - [2. Core Actors \& Tech Stack](#2-core-actors--tech-stack)
-  - [3. How Card Payments Work (Magstripe, EMV Chip, NFC)](#3-how-card-payments-work-magstripe-emv-chip-nfc)
-    - [How Each Card Interface Works](#how-each-card-interface-works)
-    - [End-to-End Card Authorization Flow (300 ms to 800 ms)](#end-to-end-card-authorization-flow-300-ms-to-800-ms)
-  - [4. How UPI Works (Real-Time A2A)](#4-how-upi-works-real-time-a2a)
-    - [The 4-Party UPI Architecture](#the-4-party-upi-architecture)
-    - [UPI Protocol and Security](#upi-protocol-and-security)
-    - [End-to-End UPI Payment Flow (1 to 3 Seconds)](#end-to-end-upi-payment-flow-1-to-3-seconds)
-  - [5. How a Payment Gateway Works](#5-how-a-payment-gateway-works)
-    - [Core Gateway Functions](#core-gateway-functions)
-  - [6. Payment Providers: Gateways, MoR, Orchestrators \& Switches](#6-payment-providers-gateways-mor-orchestrators--switches)
-    - [Who Manages What Across the Stack](#who-manages-what-across-the-stack)
-    - [Key Architectural Differences](#key-architectural-differences)
-  - [7. Dual-Message vs Single-Message \& ATM Cash Withdrawals](#7-dual-message-vs-single-message--atm-cash-withdrawals)
-    - [Dual-Message System (DMS) vs Single-Message System (SMS)](#dual-message-system-dms-vs-single-message-system-sms)
-    - [ATM Cash Withdrawal Flow (Single-Message + Auto-Reversal)](#atm-cash-withdrawal-flow-single-message--auto-reversal)
-  - [8. Closed-Loop vs Open-Loop Vouchers \& Gift Cards](#8-closed-loop-vs-open-loop-vouchers--gift-cards)
-  - [9. Security, Cryptography \& Staff-Level Harness Grill](#9-security-cryptography--staff-level-harness-grill)
-    - [Staff-Level "Harness Grill"](#staff-level-harness-grill)
-      - [Q1: Why do cards settle in 1 to 2 days, while UPI posts in 1 to 3 seconds?](#q1-why-do-cards-settle-in-1-to-2-days-while-upi-posts-in-1-to-3-seconds)
-      - [Q2: If an attacker steals the encrypted PIN block from transaction $N$, why can they not decrypt transaction $N+1$?](#q2-if-an-attacker-steals-the-encrypted-pin-block-from-transaction-n-why-can-they-not-decrypt-transaction-n1)
-      - [Q3: How does an Issuer detect a chip card copied onto a magnetic stripe?](#q3-how-does-an-issuer-detect-a-chip-card-copied-onto-a-magnetic-stripe)
-  - [10. Summary Cheat Matrix](#10-summary-cheat-matrix)
+- [1. Payment Modes Comparison Matrix](#1-payment-modes-comparison-matrix)
+- [2. Core Actors \& Tech Stack](#2-core-actors--tech-stack)
+- [3. How Card Payments Work (Magstripe, EMV Chip, NFC)](#3-how-card-payments-work-magstripe-emv-chip-nfc)
+  - [How Each Card Interface Works](#how-each-card-interface-works)
+  - [End-to-End Card Authorization Flow (300 ms to 800 ms)](#end-to-end-card-authorization-flow-300-ms-to-800-ms)
+- [4. How UPI Works (Real-Time A2A)](#4-how-upi-works-real-time-a2a)
+  - [The 4-Party UPI Architecture](#the-4-party-upi-architecture)
+  - [UPI Protocol and Security](#upi-protocol-and-security)
+  - [Flow A: UPI Push via NPCI (QR or Intent, 1 to 3 Seconds)](#flow-a-upi-push-via-npci-qr-or-intent-1-to-3-seconds)
+  - [Flow B: UPI Pull via NPCI (Collect Request — P2M Only)](#flow-b-upi-pull-via-npci-collect-request--p2m-only)
+  - [Flow C: NPCI Pending and Timeout Recovery (`ReqChkTxn`)](#flow-c-npci-pending-and-timeout-recovery-reqchktxn)
+- [5. How a Payment Gateway Works](#5-how-a-payment-gateway-works)
+  - [Core Gateway Functions](#core-gateway-functions)
+- [6. Payment Providers: Gateways, MoR, Orchestrators \& Switches](#6-payment-providers-gateways-mor-orchestrators--switches)
+  - [Who Manages What Across the Stack](#who-manages-what-across-the-stack)
+  - [Key Architectural Differences](#key-architectural-differences)
+- [7. Dual-Message vs Single-Message \& ATM Cash Withdrawals](#7-dual-message-vs-single-message--atm-cash-withdrawals)
+  - [Dual-Message System (DMS) vs Single-Message System (SMS)](#dual-message-system-dms-vs-single-message-system-sms)
+  - [ATM Cash Withdrawal Flow (Single-Message + Auto-Reversal)](#atm-cash-withdrawal-flow-single-message--auto-reversal)
+- [8. Closed-Loop vs Open-Loop Vouchers \& Gift Cards](#8-closed-loop-vs-open-loop-vouchers--gift-cards)
+- [9. Security, Cryptography \& Edge-Case Q\&A](#9-security-cryptography--edge-case-qa)
+  - [End-to-End Security Architecture](#end-to-end-security-architecture)
+  - [Edge-Case Q\&A](#edge-case-qa)
+    - [Q1: Why do cards settle in 1 to 2 days, while UPI posts in 1 to 3 seconds?](#q1-why-do-cards-settle-in-1-to-2-days-while-upi-posts-in-1-to-3-seconds)
+    - [Q2: If an attacker steals the encrypted PIN block from transaction $N$, why can they not decrypt transaction $N+1$?](#q2-if-an-attacker-steals-the-encrypted-pin-block-from-transaction-n-why-can-they-not-decrypt-transaction-n1)
+    - [Q3: How does an Issuer detect a chip card copied onto a magnetic stripe?](#q3-how-does-an-issuer-detect-a-chip-card-copied-onto-a-magnetic-stripe)
+- [10. Summary Cheat Matrix](#10-summary-cheat-matrix)
 
 ---
 
@@ -45,7 +46,7 @@ Different payment modes move money from buyer to seller over distinct rails, pro
 | :-------------------------------------- | :--------------------------------- | :--------------------------------------- | :------------------------------------------ | :--------------------- | :-------------------------------------- |
 | **Card Present (POS Tap/Insert)**       | Pull (Merchant initiates)          | EMV APDU, ISO 8583 over TCP/TLS, HSM     | Auth under 800 ms. Interbank T+1 to T+2.    | 1.5% - 3.0%            | Retail stores, restaurants, transit     |
 | **Card Not Present (Online)**           | Pull (Gateway initiates)           | HTTPS REST/JSON -> 3DS2 -> ISO 8583      | Auth 1 - 3 s. Interbank T+1 to T+2.         | 2.0% - 3.5%            | E-commerce, SaaS subscriptions          |
-| **UPI (India Real-Time A2A)**           | Push (QR/Intent) or Pull (Collect) | REST/XML over private MPLS, NPCI CL SDK  | Account post 1 - 3 s. Interbank DNS cycles. | 0% (P2M). PPI 1.1%     | Instant mobile checkout, P2P, QR        |
+| **UPI (India Real-Time A2A)**           | Push (QR/Intent) or Pull (Collect) | REST/XML over private MPLS, NPCI CL SDK  | Account post 1 - 3 s. Deferred Net Settlement (DNS). | 0% (bank P2M). Up to 1.1% (PPI > INR 2,000) | Instant mobile checkout, P2P, QR        |
 | **Payment Gateway (Orchestrator)**      | Abstraction Layer                  | Hosted Iframe/SDK, Token Vault, Webhooks | Depends on underlying rail                  | +0.2% - 0.5% markup    | Unified API over Cards, UPI, NetBanking |
 | **ATM Cash Withdrawal**                 | Pull (Single-Message)              | ISO 8583 `0200` / `0210` + HSM PIN Block | Instant ledger debit                        | Flat interbank fee     | Physical cash dispensing                |
 | **Bank Transfer (ACH / IMPS / FedNow)** | Push or Pull                       | ISO 20022 XML, NACHA flat files          | ACH T+1 to T+3. FedNow/IMPS instant.        | Flat (USD 0.10 - 0.50) | Payroll, B2B invoices, high-ticket      |
@@ -61,12 +62,16 @@ Different payment modes move money from buyer to seller over distinct rails, pro
 Every card or gateway payment routes through five core layers. Each layer runs specialized hardware and network protocols.
 
 ```mermaid
-flowchart LR
-    Buyer["Buyer / Cardholder"] -->|Tap, Insert, or Web Form| Merchant["Merchant POS or App"]
-    Merchant -->|REST/JSON or Encrypted ISO| Gateway["Payment Gateway / Acquirer"]
-    Gateway -->|ISO 8583 or XML Switch| Network["Scheme / Central Switch<br/>(Visa, Mastercard, NPCI)"]
-    Network -->|Routed Auth Request| Issuer["Issuing Bank CBS<br/>(Customer Account)"]
-    Issuer <-->|Verify PIN / Cryptogram| HSM["Hardware Security Module<br/>(FIPS 140-2 Level 3)"]
+flowchart TD
+    accTitle: Five core payment layers
+    accDescr: Linear vertical flow from buyer through merchant POS or app, gateway, card scheme or central switch, issuing bank CBS, and HSM.
+    A1["1. Point of Interaction (Buyer -> Merchant POS or App)"]
+    A2["2. Payment Gateway / Acquirer"]
+    A3["3. Network / Central Switch (Visa, Mastercard, NPCI)"]
+    A4["4. Issuing Bank CBS (Customer Account)"]
+    A5["5. HSM (FIPS 140-2 Level 3 - PIN & ARQC)"]
+
+    A1 --> A2 --> A3 --> A4 --> A5
 ```
 
 | Layer                             | Responsibility                                                                     | Hardware & Software Tech Stack                                           |
@@ -85,6 +90,8 @@ Physical cards store and transmit credentials differently across three hardware 
 
 ```mermaid
 flowchart TD
+    accTitle: Three card interface generations
+    accDescr: Comparison of magnetic stripe static data, EMV contact chip dynamic ARQC, and contactless NFC DPAN.
     subgraph Magstripe["1. Magnetic Stripe (Swipe)"]
         M1["Static Magnetized Particles"] --> M2["Track 1 and Track 2 Plaintext"]
         M2 --> M3["Static CVV1 (Easily Cloned)"]
@@ -110,49 +117,20 @@ flowchart TD
 ### End-to-End Card Authorization Flow (300 ms to 800 ms)
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor Customer as Customer
-    participant POS as POS Terminal
-    participant Chip as Card Chip or NFC
-    participant Acq as Acquirer Gateway
-    participant Switch as Card Scheme (Visa/MC)
-    participant Issuer as Issuing Bank CBS
-    participant HSM as Issuer HSM
+flowchart TD
+    accTitle: End-to-end card authorization flow
+    accDescr: Linear 8-step flow from tap or insert through EMV ARQC generation, ISO 8583 0100 routing, HSM verification, and 0110 approval or decline.
+    C1["1. Customer taps (NFC) or inserts (EMV) card at POS terminal"]
+    C2["2. POS reads chip data (SELECT AID, GET PROCESSING OPTIONS, READ RECORD)"]
+    C3["3. Chip runs GENERATE AC and returns dynamic ARQC + ATC counter"]
+    C4["4. If PIN is required, POS encrypts PIN block under DUKPT key"]
+    C5["5. POS sends ISO 8583 0100 via Acquirer and Scheme (routed by BIN)"]
+    C6["6. Issuer HSM verifies ARQC, decrypts PIN block, and creates ARPC"]
+    C7["7. Issuer checks balance and fraud rules -> returns ISO 8583 0110 (00 Approved)"]
+    C8["8. POS passes ARPC to chip; chip validates ARPC and generates TC"]
 
-    Customer->>POS: Tap (NFC) or Insert (EMV)
-    POS->>Chip: SELECT AID + GET PROCESSING OPTIONS
-    Chip-->>POS: Return AIP and AFL
-    POS->>Chip: READ RECORD (Fetch PAN, Expiry, Certificates)
-    Chip-->>POS: Return Card Data + Certificates
-    POS->>Chip: GENERATE AC (Amount, Unpredictable Number)
-    Chip-->>POS: Return Dynamic ARQC + ATC Counter
-
-    opt PIN Required
-        Customer->>POS: Enter 4-6 digit PIN
-        POS->>POS: Encrypt PIN Block under DUKPT key
-    end
-
-    POS->>Acq: ISO 8583 0100 (PAN, Amount, ARQC, PIN Block)
-    Acq->>Switch: Route 0100 by BIN (First 6-8 digits)
-    Switch->>Issuer: Forward 0100 to Issuing Bank
-
-    Issuer->>HSM: Verify ARQC and Decrypt PIN Block
-    HSM-->>Issuer: Valid + Generate ARPC Response Cryptogram
-    Issuer->>Issuer: Check Balance and Fraud Velocity
-
-    alt Approved
-        Issuer-->>Switch: ISO 8583 0110 (Code 00 Approved + ARPC)
-        Switch-->>Acq: 0110 Approved
-        Acq-->>POS: 0110 Approved + ARPC
-        POS->>Chip: Validate ARPC and Generate TC Certificate
-        POS-->>Customer: Approved - Print Receipt
-    else Declined
-        Issuer-->>Switch: ISO 8583 0110 (Code 51 Insufficient Funds)
-        Switch-->>Acq: 0110 Declined
-        Acq-->>POS: 0110 Declined
-        POS-->>Customer: Declined
-    end
+    C1 --> C2 --> C3 --> C4 --> C5 --> C6 --> C7 --> C8
+    C7 -. "Insufficient funds (51)" .-> CD["ISO 8583 0110 Declined"]
 ```
 
 ---
@@ -174,43 +152,60 @@ sequenceDiagram
 - **NPCI Common Library (CL):** The tamper-proof **NPCI CL SDK** intercepts the MPIN on the phone. It encrypts the MPIN with the bank public key, device ID, and timestamp, then returns the encrypted payload to the UPI app.
 - **Two Modes:**
   - **Push (Scan QR / Intent):** The user scans a `upi://pay?pa=...` QR or opens an intent deep link, then enters the MPIN.
-  - **Pull (Collect Request):** The merchant enters the user VPA. NPCI sends a collect notification to the user UPI app for MPIN approval.
+  - **Pull (Collect Request):** Restricted mode (NPCI discontinued P2P collect requests on Oct 1, 2025, allowing P2M flows only). The merchant enters the user VPA, and the PSP bank sends a collect alert for MPIN approval.
 
-### End-to-End UPI Payment Flow (1 to 3 Seconds)
+### Flow A: UPI Push via NPCI (QR or Intent, 1 to 3 Seconds)
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor User as Payer
-    participant App as Payer UPI App + NPCI CL
-    participant NPCI as NPCI Central Switch
-    participant Remitter as Payer Bank CBS
-    participant Beneficiary as Merchant Bank CBS
+flowchart TD
+    accTitle: UPI Push payment flow via NPCI
+    accDescr: Linear 7-step UPI Push flow routed through the PSP sponsor bank, covering VPA lookup, NPCI CL MPIN encryption, bank debit, bank credit, and UTR confirmation.
+    U1["1. Payer scans QR or opens UPI intent (upi://pay) in app"]
+    U2["2. App -> PSP Sponsor Bank -> NPCI ReqValAdd -> Beneficiary Bank checks VPA"]
+    U3["3. App shows verified merchant name from RespValAdd"]
+    U4["4. Payer enters MPIN inside NPCI CL overlay (encrypted on device)"]
+    U5["5. App -> PSP Bank -> NPCI routes ReqPay -> Remitter Bank debits payer"]
+    U6["6. NPCI routes ReqPay -> Beneficiary Bank credits merchant immediately"]
+    U7["7. NPCI -> PSP Bank -> App returns RespPay SUCCESS + UTR number"]
 
-    User->>App: Scan Merchant QR or Open UPI Intent
-    App->>NPCI: ReqValAdd (Resolve merchant@icici VPA)
-    NPCI->>Beneficiary: Verify VPA Status
-    Beneficiary-->>NPCI: RespValAdd (Account + IFSC + Verified Name)
-    NPCI-->>App: Display Verified Merchant Name
+    U1 --> U2 --> U3 --> U4 --> U5 --> U6 --> U7
+    U6 -. "Beneficiary timeout" .-> UP["PENDING (see Flow C below)"]
+```
 
-    User->>App: Enter MPIN inside NPCI CL Overlay
-    App->>App: NPCI CL encrypts MPIN + Device Fingerprint
-    App->>NPCI: ReqPay (Payer VPA, Payee VPA, Amount, Encrypted MPIN)
+### Flow B: UPI Pull via NPCI (Collect Request — P2M Only)
 
-    NPCI->>Remitter: ReqPay (Debit Request + Encrypted MPIN)
-    Remitter->>Remitter: Decrypt MPIN in HSM + Debit Payer Account
-    Remitter-->>NPCI: RespPay (Debit Success)
+```mermaid
+flowchart TD
+    accTitle: UPI Pull collect flow via NPCI
+    accDescr: Linear 6-step UPI Collect flow from merchant VPA entry through NPCI collect notification, MPIN approval, bank routing, and RespPay confirmation.
+    P1["1. Merchant enters payer VPA (for example, alice@okaxis) on checkout"]
+    P2["2. PSP Sponsor Bank sends ReqPay (type COLLECT) to NPCI"]
+    P3["3. NPCI routes collect alert to payer UPI app (with expiry timer)"]
+    P4["4. Payer approves request and enters MPIN inside NPCI CL overlay"]
+    P5["5. NPCI routes ReqPay debit to Remitter Bank, then credit to Beneficiary Bank"]
+    P6["6. NPCI -> PSP Banks return RespPay SUCCESS + UTR to both apps"]
 
-    NPCI->>Beneficiary: ReqPay (Credit Request)
-    Beneficiary->>Beneficiary: Credit Merchant Account Immediately
-    Beneficiary-->>NPCI: RespPay (Credit Success)
+    P1 --> P2 --> P3 --> P4 --> P5 --> P6
+    P3 -. "User declines or timer expires" .-> PX["DECLINED / EXPIRED (zero debit)"]
+```
 
-    NPCI-->>App: RespPay (Transaction SUCCESS + UTR Number)
-    App-->>User: Payment Successful!
+### Flow C: NPCI Pending and Timeout Recovery (`ReqChkTxn`)
+
+```mermaid
+flowchart TD
+    accTitle: NPCI pending status recovery flow
+    accDescr: Linear 5-step flow showing how NPCI resolves a debit timeout using PSP-initiated ReqChkTxn polling and T+1 Deferred Net Settlement reconciliation.
+    R1["1. Remitter Bank debits payer, then Beneficiary Bank times out"]
+    R2["2. NPCI marks transaction PENDING (do NOT tell user to retry blindly)"]
+    R3["3. PSP Sponsor Bank runs ReqChkTxn status query with original txn ID"]
+    R4["4. NPCI returns final state: SUCCESS, FAILED (auto-reverse), or DEEMED"]
+    R5["5. Interbank net balances settle in NPCI T+1 DNS cycle"]
+
+    R1 --> R2 --> R3 --> R4 --> R5
 ```
 
 > [!IMPORTANT]
-> **Why UPI Can Have a `PENDING` State:** If the Beneficiary Bank times out after the Remitter Bank debits the user, NPCI marks the transaction `PENDING`. Automated `ReqChkTxn` status checks or T+1 NPCI settlement cycles resolve the state.
+> **Why UPI Differs from Cards:** Card networks use a two-step **Hold (`0100`) then Batch Clear (`1240`)** cycle. NPCI UPI posts debits and credits immediately in 1 to 3 seconds and resolves timeouts through `ReqChkTxn` plus T+1 Deferred Net Settlement (DNS).
 
 ---
 
@@ -219,16 +214,17 @@ sequenceDiagram
 A **Payment Gateway** (Stripe, Razorpay, Adyen, PayU) sits between a merchant app and banking rails. Merchants integrate **one REST API** instead of separate Visa ISO 8583, NPCI UPI XML, and ACH integrations.
 
 ```mermaid
-flowchart LR
-    App["Merchant Web / Mobile App"] -->|1. Hosted Iframe / SDK| Vault["Tokenization Vault<br/>(PCI Level 1)"]
-    App -->|2. Create Payment + Idempotency Key| API["Gateway API & Risk Engine"]
-    Vault -->|Token pm_123| API
-    API -->|3. Smart BIN / Success Router| Translator["Protocol Translator"]
-    Translator -->|ISO 8583| CardRail["Card Acquirer / VisaNet"]
-    Translator -->|NPCI XML| UPIRail["UPI Sponsor Bank"]
-    Translator -->|ISO 20022 / NACHA| BankRail["ACH / NetBanking"]
-    API -->|4. Atomic Write| Ledger["Double-Entry Ledger DB"]
-    API -->|5. Signed HMAC Webhook| MerchantBE["Merchant Backend"]
+flowchart TD
+    accTitle: Payment gateway architecture flow
+    accDescr: Linear flow from merchant app and PCI tokenization vault through gateway API, smart router, protocol translator, banking rails, ledger, and webhook.
+    G1["1. Merchant App loads hosted iframe -> Tokenization Vault returns token pm_123"]
+    G2["2. Merchant App calls Gateway API (token pm_123 + Idempotency-Key)"]
+    G3["3. Risk engine scores fraud; Smart Router selects best acquirer by BIN"]
+    G4["4. Protocol Translator converts JSON to ISO 8583, NPCI XML, or ISO 20022"]
+    G5["5. Double-entry Ledger DB records state atomically"]
+    G6["6. Gateway sends signed HMAC webhook to Merchant Backend"]
+
+    G1 --> G2 --> G3 --> G4 --> G5 --> G6
 ```
 
 ### Core Gateway Functions
@@ -248,17 +244,19 @@ Real-world payment stacks combine multiple provider types. Each layer has a dist
 
 ```mermaid
 flowchart TD
-    Merchant["Merchant / SaaS Business"] -->|Option A Direct API| Gateway["Payment Gateway / Processor<br/>(Stripe, Razorpay, Adyen)"]
-    Merchant -->|Option B Multi-Gateway| Orch["Payment Orchestrator<br/>(Juspay, Primer)"]
-    Merchant -->|Option C Tax & Legal Offload| MoR["Merchant of Record - MoR<br/>(Paddle, Cleverbridge, FastSpring)"]
+    accTitle: Payment provider ecosystem layers
+    accDescr: Shows merchants routing through gateways, orchestrators, or Merchants of Record down to acquirers, card schemes, NPCI, and regulators.
+    Merchant["Merchant / SaaS Business"] -->|Option A Direct API| Gateway["Payment Gateway / Processor (Stripe, Razorpay, Adyen)"]
+    Merchant -->|Option B Multi-Gateway| Orch["Payment Orchestrator (Juspay, Primer)"]
+    Merchant -->|Option C Tax & Legal Offload| MoR["Merchant of Record - MoR (Paddle, Cleverbridge, FastSpring)"]
 
     Orch -->|Smart Routing| Gateway
     MoR -->|Resells & Collects Tax| Gateway
-    POS["Physical Terminal<br/>(Verifone, Ingenico)"] -->|P2PE Encrypted| Acq["Acquirer Bank"]
+    POS["Physical Terminal (Verifone, Ingenico)"] -->|P2PE Encrypted| Acq["Acquirer Bank"]
     Gateway --> Acq
-    Acq -->|Card Rails| CardNet["Card Scheme<br/>(Visa, Mastercard)"]
-    Gateway -->|UPI Rails| NPCI["NPCI Switch<br/>(UPI, RuPay, IMPS)"]
-    CardNet --> Reg["Central Bank & Regulators<br/>(RBI, Fed, PCI-SSC)"]
+    Acq -->|Card Rails| CardNet["Card Scheme (Visa, Mastercard)"]
+    Gateway -->|UPI Rails| NPCI["NPCI Switch (UPI, RuPay, IMPS)"]
+    CardNet --> Reg["Central Bank & Regulators (RBI, Fed, PCI-SSC)"]
     NPCI --> Reg
 ```
 
@@ -267,6 +265,7 @@ flowchart TD
 | Provider / Entity | Category                         | Legal Seller of Record                          | Who Manages Tax, Fraud, Routing & Uptime                                                                |
 | :---------------- | :------------------------------- | :---------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
 | **Stripe**        | Global Gateway & Processor       | **Merchant**                                    | Stripe manages PCI vault, Radar fraud, 3DS2, and acquirer routing. Merchant files local VAT/GST.        |
+| **Adyen**         | Global Enterprise Acquirer       | **Merchant**                                    | Adyen combines gateway, risk engine, and direct local acquiring across global card schemes.             |
 | **Razorpay**      | India Full-Stack Gateway         | **Merchant**                                    | Razorpay manages UPI, Cards, NetBanking, RBI tokenization, and AutoPay mandates.                        |
 | **Paddle**        | Merchant of Record (MoR)         | **Paddle**                                      | Paddle resells the software, calculates and remits global VAT/GST/Sales Tax, and handles chargebacks.   |
 | **Cleverbridge**  | Enterprise B2B MoR               | **Cleverbridge**                                | Cleverbridge manages global B2B tax compliance, invoicing, subscriptions, and multi-currency payouts.   |
@@ -288,7 +287,7 @@ flowchart TD
    - **NPCI / Visa / Mastercard:** Manage network uptime, BIN tables, interchange rates, and dispute arbitration.
 
 > [!TIP]
-> **Idempotency, Expiry & Duplicate Payments:** For how Stripe, Razorpay, Paddle, and Adyen handle idempotency keys, checkout expiry, and late authorizations, see [Part 2, Section 12](Payment_Systems_Part2_Engineering_Security_and_Operations.md#12-duplicate-payment-defense--third-party-providers-stripe-razorpay-paddle-adyen).
+> **Idempotency, Expiry & Duplicate Payments:** For how Stripe, Razorpay, Paddle, and Adyen handle idempotency keys, checkout expiry, and late authorizations, see [Part 3, Section 3](Payment_Systems_Part3_Concurrency_Edge_Cases_and_Providers.md#3-duplicate-payment-defense--third-party-providers-stripe-razorpay-paddle-adyen).
 
 ---
 
@@ -306,44 +305,30 @@ Card networks separate **real-time authorization** from **actual money movement*
 
 ```mermaid
 flowchart TD
-    Auth["Phase 1: Real-Time Auth (0100 / 0110)<br/>Issuer places HOLD on Available Balance"] -->|End of Day Batch Close| Clear["Phase 2: Batch Clearing (1240 / Base II / IPM)<br/>Acquirer submits final amounts + tips"]
+    accTitle: Dual-message clearing and settlement flow
+    accDescr: Linear 5-step flow from real-time 0100 hold through end-of-day batch clearing, multilateral netting, RTGS transfer, and merchant payout.
+    Auth["Phase 1: Real-Time Auth (0100 / 0110) - Issuer places HOLD on balance"] -->|End of Day Batch Close| Clear["Phase 2: Batch Clearing (1240 / Base II / IPM) - Submit final amounts + tips"]
     Clear --> Netting["Card Scheme Multilateral Netting"]
-    Netting --> RTGS["Central Bank RTGS / Fedwire<br/>Net Funds Move: Issuer to Acquirer"]
+    Netting --> RTGS["Central Bank RTGS / Fedwire - Net Funds Move: Issuer to Acquirer"]
     RTGS --> Payout["Acquirer Credits Merchant minus MDR"]
 ```
 
 ### ATM Cash Withdrawal Flow (Single-Message + Auto-Reversal)
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor Customer as Customer
-    participant ATM as ATM Terminal
-    participant Switch as Interbank Switch (Cirrus/Plus/NFS)
-    participant Issuer as Issuing Bank CBS
-    participant Dispenser as Cash Dispenser Unit
+flowchart TD
+    accTitle: ATM cash withdrawal and auto-reversal flow
+    accDescr: Linear single-message ISO 8583 0200 withdrawal flow with dashed 0420 auto-reversal path for bill jams or untaken cash.
+    W1["1. Customer inserts card, enters PIN, and selects USD 100"]
+    W2["2. ATM reads chip and encrypts PIN block (ISO Format 0)"]
+    W3["3. ATM sends ISO 8583 0200 (single-message debit) via Switch to Issuer"]
+    W4["4. Issuer verifies PIN, balance, and daily limit -> returns 0210 (00 Approved)"]
+    W5["5. Dispenser picks notes, checks sensors, and dispenses USD 100"]
+    W6["6. Where required by network spec, ATM sends ISO 8583 0220 completion advice"]
+    W7["7. ATM returns card and prints receipt"]
 
-    Customer->>ATM: Insert Card + Enter PIN + Select USD 100
-    ATM->>ATM: Read Chip + Encrypt PIN Block (ISO Format 0)
-    ATM->>Switch: ISO 8583 0200 (Single-Message Debit USD 100)
-    Switch->>Issuer: Route to Customer Bank
-    Issuer->>Issuer: Verify PIN + Balance + Daily ATM Limit
-    Issuer-->>Switch: ISO 8583 0210 (Approved 00)
-    Switch-->>ATM: Dispense Command
-
-    alt Dispense Succeeded
-        ATM->>Dispenser: Pick notes and check thickness sensors
-        Dispenser-->>Customer: Dispense USD 100 Cash
-        ATM->>Switch: ISO 8583 0220 (Completion Advice)
-        Switch->>Issuer: Confirm Final Debit
-        ATM-->>Customer: Return Card + Receipt
-    else Bill Jam or Cash Not Taken
-        Dispenser-->>ATM: Sensor Error - Divert notes to Reject Bin
-        ATM->>Switch: ISO 8583 0420 (Reversal Request)
-        Switch->>Issuer: Credit Back USD 100 Immediately
-        Issuer-->>Switch: 0430 Reversal Acknowledged
-        ATM-->>Customer: Dispense Failed - No Charge
-    end
+    W1 --> W2 --> W3 --> W4 --> W5 --> W6 --> W7
+    W5 -. "Bill jam / cash not taken" .-> WR["ATM sends 0420 Reversal -> Issuer credits back USD 100 (0430)"]
 ```
 
 ---
@@ -354,6 +339,8 @@ Gift cards use different architectures depending on whether they run on private 
 
 ```mermaid
 flowchart TD
+    accTitle: Closed-loop versus open-loop gift card architecture
+    accDescr: Compares single-brand closed-loop stored value ledger with open-loop prepaid card routed over Visa or Mastercard networks.
     subgraph ClosedLoop["Closed-Loop Gift Card (Starbucks, Amazon)"]
         CL_POS["Brand POS or Website"] -->|Private REST / gRPC API| CL_SVC["Retailer Stored Value Service"]
         CL_SVC -->|Atomic Row Lock| CL_DB[("Brand Gift Card Ledger DB")]
@@ -379,32 +366,24 @@ flowchart TD
 
 ---
 
-## 9. Security, Cryptography & Staff-Level Harness Grill
+## 9. Security, Cryptography & Edge-Case Q&A
+
+### End-to-End Security Architecture
 
 ```mermaid
-flowchart LR
-    subgraph Terminal["1. Point of Interaction"]
-        T1["PCI-PTS Certified Hardware"]
-        T2["P2PE (Point-to-Point Encryption)"]
-        T3["DUKPT (Unique Key Per Tx)"]
-    end
+flowchart TD
+    accTitle: End-to-end payment security architecture
+    accDescr: Linear 5-step flow from PCI-PTS terminal and P2PE/DUKPT encryption through TLS/MPLS transit and ISO 8583 Field 52 to FIPS 140-2 Level 3 HSM decryption.
+    S1["1. PCI-PTS terminal captures PIN and encrypts under P2PE / DUKPT key"]
+    S2["2. ISO 8583 Field 52 carries encrypted PIN block"]
+    S3["3. Message travels over TLS 1.3 or private MPLS network"]
+    S4["4. Issuing core routes PIN block to FIPS 140-2 Level 3 HSM"]
+    S5["5. HSM derives key (AES-DUKPT / 3DES) and verifies PIN in hardware"]
 
-    subgraph Transit["2. In-Transit Network"]
-        N1["TLS 1.3 / Private MPLS"]
-        N2["ISO 8583 Field 52 (PIN Block)"]
-    end
-
-    subgraph IssuerZone["3. Issuing Core & HSM"]
-        I1["FIPS 140-2 Level 3 HSM"]
-        I2["AES-DUKPT / 3DES Key Derivation"]
-        I3["ML Fraud Scoring"]
-    end
-
-    T3 --> N1
-    N2 --> I1
+    S1 --> S2 --> S3 --> S4 --> S5
 ```
 
-### Staff-Level "Harness Grill"
+### Edge-Case Q&A
 
 #### Q1: Why do cards settle in 1 to 2 days, while UPI posts in 1 to 3 seconds?
 
@@ -412,11 +391,11 @@ flowchart LR
 
 #### Q2: If an attacker steals the encrypted PIN block from transaction $N$, why can they not decrypt transaction $N+1$?
 
-**Answer:** Terminals use **DUKPT (Derived Unique Key Per Transaction)** and migrate from 3DES to AES-DUKPT. The terminal derives a one-time session key from a Base Derivation Key (`BDK`) and a Key Serial Number (`KSN`), then erases it. Compromising one key reveals nothing about past or future transactions.
+**Answer:** Terminals use **DUKPT (Derived Unique Key Per Transaction)** and migrate from 3DES to AES-DUKPT. The HSM keeps the Base Derivation Key (`BDK`) and injects only an Initial PIN Encryption Key (`IPEK`) derived from `BDK` plus the initial `KSN`. The terminal derives a one-time session key from its `IPEK` and current `KSN`, then erases it.
 
 #### Q3: How does an Issuer detect a chip card copied onto a magnetic stripe?
 
-**Answer:** The chip computes `iCVV` with Service Code `999`, while Track 2 carries the card's real service code (such as `201`). When a fraudster copies chip data onto a magstripe, the HSM computes the expected `CVV1` against `201` instead of `999`. The mismatch fails validation, and the issuer declines with code `05`.
+**Answer:** During card personalization, the issuer HSM computes a static `iCVV` with Service Code `999` and stores it in chip memory, while Track 2 carries the card's real service code (such as `201`). When a fraudster copies chip data onto a magstripe, the HSM computes the expected `CVV1` against `201` instead of `999`. The mismatch fails validation, and the issuer declines with code `05`.
 
 ---
 
@@ -431,3 +410,7 @@ flowchart LR
 | **Multi-gateway uptime & routing**    | Payment Orchestrator (Juspay)            | Single SDK routes across Stripe, Razorpay, and PayU by live success rate.       |
 | **ATM cash withdrawal**               | Single-Message ISO 8583 `0200`           | Immediate debit. Sensors trigger `0420` auto-reversal on jam.                   |
 | **Zero-fee brand store credit**       | Closed-Loop Stored Value API             | Private REST/gRPC + ACID SQL ledger. No card network or interchange.            |
+
+---
+
+> **Continue to [Part 2: Engineering, Security & Operations](Payment_Systems_Part2_Engineering_Security_and_Operations.md)** or **[Part 3: Concurrency, Edge Cases & Providers](Payment_Systems_Part3_Concurrency_Edge_Cases_and_Providers.md)**.
