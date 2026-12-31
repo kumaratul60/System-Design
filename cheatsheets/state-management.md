@@ -1,6 +1,6 @@
 # State Management Architectural Framework & Master Cheat Sheet
 
-A comprehensive, production-grade guide covering **State Taxonomy**, the **5-Question Interrogation Framework**, the **5 State Buckets**, **Execution Lifecycles & Flow Pipelines** (with Mermaid diagrams), complete technical references for **Redux Toolkit (RTK)**, **Redux-Saga**, **Zustand**, **MobX**, and **XState (v5/v6)**, and an exhaustive **"Which & When to Use" Architectural Decision Guide**.
+A comprehensive, production-grade guide covering **State Taxonomy**, the **5-Question Interrogation Framework**, the **5 State Buckets**, **Execution Lifecycles & Flow Pipelines** (linear step-by-step breakdowns), complete technical references for **Redux Toolkit (RTK)**, **Redux-Saga**, **Zustand**, **MobX**, and **XState (v5/v6)**, and an exhaustive **"Which & When to Use" Architectural Decision Guide**.
 
 > 🚀 **Advanced Companion Guide:** For deep dives on **Atomic State & Signals (Jotai/Solid)**, **Form State Architecture (60fps keystroke isolation)**, **Optimistic UI Updates & Offline Outbox Queue**, **Cross-Tab Synchronization (BroadcastChannel)**, **SSR Hydration Safety**, and **Performance Anti-Patterns**, visit [Advanced Frontend State Architecture](state-management-advanced.md).
 
@@ -14,8 +14,8 @@ A comprehensive, production-grade guide covering **State Taxonomy**, the **5-Que
 2. [Five Buckets, Side by Side](#2-five-buckets-side-by-side)
    - [Deep Dive Breakdown](#deep-dive-five-buckets-breakdown)
 3. [Server State: You Don't Own It, You're Borrowing a Copy](#3-server-state-you-dont-own-it-youre-borrowing-a-copy)
-4. [Execution Lifecycles & Flow Pipelines (Sequence Diagrams)](#4-execution-lifecycles--flow-pipelines)
-   - [4.1. useState (Native Local State)](#41-usestate-native-local-state)
+4. [Execution Lifecycles & Flow Pipelines](#4-execution-lifecycles--flow-pipelines)
+   - [4.1. useState (Full React Fiber → Browser Pipeline)](#41-usestate-native-local-state--full-react-fiber--browser-pipeline)
    - [4.2. useReducer (Deterministic State Transitions)](#42-usereducer-local-deterministic-state-transitions)
    - [4.3. Redux Slice (createSlice + createAsyncThunk)](#43-redux-slice-createslice--createasyncthunk)
    - [4.4. Redux-Saga (Generator Side-Effect Orchestration)](#44-redux-saga-generator-driven-side-effect-orchestration)
@@ -23,7 +23,6 @@ A comprehensive, production-grade guide covering **State Taxonomy**, the **5-Que
    - [4.6. MobX (Transparent Functional Reactive Programming)](#46-mobx-transparent-functional-reactive-programming---tfrp)
    - [4.7. XState (v5/v6 Actor Model & Statecharts)](#47-xstate-v5v6-actor-model--statecharts)
 5. [The 5-Step Elimination Ladder](#5-the-5-step-elimination-ladder-run-every-new-value-through-this-order)
-   - [Architectural Elimination Flowchart](#architectural-elimination-flowchart)
 6. [Redux Toolkit (RTK) Complete Reference](#6-redux-toolkit-rtk-complete-reference)
    - [Store & Typed Hooks](#61-store-configuration--typed-hooks)
    - [createSlice & Async Thunk](#62-createslice--createasyncthunk)
@@ -38,7 +37,7 @@ A comprehensive, production-grade guide covering **State Taxonomy**, the **5-Que
     - [React Context vs. XState Context Comparison](#103-react-context-vs-xstate-context-architectural-comparison)
 11. ["Which & When To Use" Master Architectural Guide](#11-which--when-to-use-master-architectural-guide)
     - [Master Comparison Matrix](#111-master-comparison-matrix)
-    - [Architectural Decision Tree](#112-architectural-decision-tree)
+    - [Linear Decision Ladder](#112-linear-decision-ladder)
     - [Recommended Golden Stack Coexistence](#113-recommended-modern-production-architecture-the-golden-stack)
 
 ---
@@ -47,33 +46,34 @@ A comprehensive, production-grade guide covering **State Taxonomy**, the **5-Que
 
 In modern frontend architecture, most bugs, performance bottlenecks, and accidental coupling come from treating all data as generic "State" and tossing it into a single global bucket.
 
-```
-                                 INTERROGATE YOUR STATE
-                                           │
-         ┌─────────────────────────────────┼─────────────────────────────────┐
-         ▼                                 ▼                                 ▼
-   1. OWNERSHIP                      2. LIFETIME                       3. CARDINALITY
- Who is source of truth?          Does it die with a               Needed in 1 place or
-(Client, Server, or URL?)       component, page, session?        many unrelated widgets?
-         │                                 │                                 │
-         └─────────────────────────────────┼─────────────────────────────────┘
-                                           ▼
-                                   4. PERSISTENCE
-                            Must it survive refresh,
-                             link share, navigation?
-                                           ▼
-                                   5. MUTABILITY
-                           User-driven, state machine,
-                               or async external?
+```text
+                    INTERROGATE YOUR STATE
+                              │
+         ┌────────────────────┼────────────────────┐
+         ▼                    ▼                    ▼
+   1. OWNERSHIP          2. LIFETIME         3. CARDINALITY
+ Client/Server/URL?    Unmount/Route/App?   1 widget or many?
+         │                    │                    │
+         └────────────────────┼────────────────────┘
+                              ▼
+                       4. PERSISTENCE
+                   Survive refresh / URL?
+                              ▼
+                        5. MUTABILITY
+                  UI / Workflow / Async?
+                              ▼
+                        RIGHT BUCKET
 ```
 
 ### The 5 Interrogation Questions
 
-1. **Ownership** _(Who is the source of truth: Client, Server, or URL?)_ — Prevents copying server state into global client stores.
-2. **Lifetime** _(When does it die: unmount, route change, session, or never?)_ — Maps state to component, router, or session boundaries.
-3. **Cardinality** _(1 component, a subtree, or unrelated views?)_ — Separates local state (`useState`) from shared/global stores.
-4. **Persistence** _(Survive refresh, back button, or link sharing?)_ — Separates in-memory state from URL params and `localStorage`/DB.
-5. **Mutability** _(User-driven, finite-state transitions, or external async updates?)_ — Separates high-frequency UI input, strict workflows (`XState`/`useReducer`), and background server sync.
+| Step               | Question                            | What It Decides                                            |
+| :----------------- | :---------------------------------- | :--------------------------------------------------------- |
+| **1. Ownership**   | Client, Server, or URL?             | Source of truth (stops server data entering global stores) |
+| **2. Lifetime**    | Unmount, route, or session?         | Scope boundary (component, router, or app)                 |
+| **3. Cardinality** | 1 widget, subtree, or app-wide?     | Local (`useState`) vs shared/global                        |
+| **4. Persistence** | Survive refresh or link sharing?    | Memory vs URL params / `localStorage`                      |
+| **5. Mutability**  | Free input, finite steps, or async? | Local input vs `XState`/`useReducer` vs Query cache        |
 
 > **Core Rule:** Answer these five questions and the value **sorts itself into the correct bucket**.
 
@@ -82,12 +82,6 @@ In modern frontend architecture, most bugs, performance bottlenecks, and acciden
 ### 💡 None of this Needed a Library
 
 > **"Libraries change the ergonomics, never the categories."**
-
-```
-┌──────────────────────────────────────────────────────────────────────────────────┐
-│ useState ➔ local   │   TanStack Query ➔ server   │   XState ➔ workflow           │
-└──────────────────────────────────────────────────────────────────────────────────┘
-```
 
 The 5 state categories exist naturally in the browser runtime. Libraries simply provide ergonomic developer APIs around fundamental primitives:
 
@@ -105,21 +99,6 @@ The 5 state categories exist naturally in the browser runtime. Libraries simply 
 ## 2. Five Buckets, Side by Side
 
 > _"Same five lenses, whatever framework you land in."_
-
-```
-┌───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                                FIVE BUCKETS, SIDE BY SIDE                                             │
-├───────────────────┬─────────────────┬───────────────────┬───────────────────┬───────────────────┬─────────────────────┤
-│ Dimension / Lens  │ Local           │ Server            │ URL               │ Global            │ Workflow            │
-│                   │ (one widget)    │ (borrowed)        │ (shareable)       │ (app-wide)        │ (a process)         │
-├───────────────────┼─────────────────┼───────────────────┼───────────────────┼───────────────────┼─────────────────────┤
-│ OWNED BY          │ one component   │ the server        │ the address bar   │ the client app    │ the process         │
-│ LIFETIME          │ the instance    │ until invalidated │ until URL changes │ the session       │ until it completes  │
-│ SURVIVES REFRESH  │ no              │ refetched         │ natively          │ if persisted      │ if mirrored         │
-│ BUILT WITH        │ closure         │ keyed cache       │ URLSearchParams   │ pub-sub store     │ state machine       │
-│ TOOLING           │ useState/useRef │ TanStack / RTKQ   │ React/TanStackRouter│ Zustand/RTK/MobX│ XState / useReducer │
-└───────────────────┴─────────────────┴───────────────────┴───────────────────┴───────────────────┴─────────────────────┤
-```
 
 ### Deep Dive: Five Buckets Breakdown
 
@@ -166,48 +145,55 @@ Understanding the exact sequence of events, side-effect boundaries, and re-rende
 
 ---
 
-### 4.1. `useState` (Native Local State)
+### 4.1. `useState` (Native Local State & Full React Fiber → Browser Pipeline)
 
-> **5-Stage State Lifecycle:** `Initialize → Enqueue → Render → Commit/Paint → Teardown`
+> **Update Pipeline:** `Trigger → Lane & Enqueue → Bailout Check → Schedule → Render (Fiber) → Commit → Browser Frame (if DOM changed) → Passive Effects (if deps changed)`
 
-#### Flow Pipeline Formula (Mount / Update / Unmount)
-
-$$\text{Mount: } \text{mountState(init)} \xrightarrow{\text{create hook node}} \text{Render} \xrightarrow{\text{Commit}} \text{Idle} \xrightarrow{\text{setter(next)}} \text{queue.pending} \xrightarrow{\text{Object.is bailout or Fiber schedule}} \text{Re-render} \xrightarrow{\text{Commit}} \text{Unmount (discard hook list)}$$
-
-#### Sequence Diagram
+#### Linear Update Flow (Always vs Conditional Steps)
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User / UI
-    participant Comp as Component (Fiber)
-    participant Hook as useState (memoizedState)
-    participant Scheduler as Fiber Scheduler & Commit
-    participant Effect as useEffect (Optional Side Effect)
+flowchart TD
+    T["1. Trigger [Always]: event, async callback, or effect calls setState(nextValueOrUpdater)"]
+    Q["2. Lane & Enqueue [Always]: requestUpdateLane() stamps lane; append update to queue.pending"]
+    B{"3. Eager Bailout: not in render, fiber & (alternate === null or idle) & Object.is(next, prev)?"}
+    Skip["Stop: skip render & scheduling"]
+    S["4. Schedule [Always if not bailed]: DOM Sync uses microtask; flushSync() is sync; concurrent uses 5 ms MessageChannel"]
+    R1["5. Render — Top-Down [Always if not bailed]: beginWork() reconciles elements (O(1) bailout skips unchanged subtrees)"]
+    R2["6. Render — Bottom-Up [Always if not bailed]: completeWork() bubbles subtreeFlags (prop diff: React 18 here, React 19 in Mutation)"]
+    C1["7. Commit — Before Mutation [Conditional]: schedule passive effects (start of commitRootImpl) & run getSnapshotBeforeUpdate()"]
+    C2["8. Commit — Mutation [Always swap, Conditional DOM]: useInsertionEffect() -> useLayoutEffect() cleanup & ref detach -> DOM writes -> swap root.current"]
+    C3["9. Commit — Layout [Conditional, blocks paint]: attach changed refs & run useLayoutEffect() setup if deps changed"]
+    P["10. Browser Frame / VSync [Conditional]: runs only if DOM or CSS changed (see fast paths below)"]
+    E["11. Passive Effects [Conditional, async post-paint]: MessageChannel runs useEffect() if deps changed"]
 
-    Note over Comp,Hook: 1. Mount Phase
-    Comp->>Hook: mountState(initialValue)
-    Hook-->>Comp: Allocate hook node & return [state, setter]
-    Comp->>Scheduler: Render & Commit initial DOM
-
-    Note over User,Effect: 2. Update Phase
-    User->>Comp: Trigger event (click / input)
-    Comp->>Hook: setter(nextValueOrUpdater)
-    Hook->>Hook: Append to queue.pending & check Object.is bailout
-    alt Value unchanged (Object.is === true & NoLanes)
-        Hook-->>Comp: Eager bailout (skip re-render)
-    else Value changed
-        Hook->>Scheduler: Enqueue Fiber update (batched in React 18+)
-        Scheduler->>Comp: Re-render with reduced state
-        Comp->>Scheduler: Commit DOM mutations & browser paint
-        opt Passive effect watches state
-            Scheduler->>Effect: Run cleanup, then useEffect() after paint
-        end
-    end
-
-    Note over Comp,Hook: 3. Unmount Phase
-    Comp-xHook: Discard fiber.memoizedState hook linked list
+    T --> Q --> B
+    B -- "Yes" --> Skip
+    B -- "No" --> S --> R1 --> R2 --> C1 --> C2 --> C3 --> P --> E
 ```
+
+#### Browser Frame Fast Paths (Step 10 — Not Every Update Runs Layout + Paint)
+
+| What Changed at Step 8           | Style | Layout (Reflow) |   Paint    | Composite |
+| :------------------------------- | :---: | :-------------: | :--------: | :-------: |
+| **No DOM or CSS change**         | Skip  |      Skip       |    Skip    |   Skip    |
+| **`transform` / `opacity` only** |  Run  |      Skip       | Often Skip |    Run    |
+| **Color / background / shadow**  |  Run  |      Skip       |    Run     |    Run    |
+| **Geometry / DOM add or remove** |  Run  |       Run       |    Run     |    Run    |
+
+> **Flicker Note:** If `useLayoutEffect()` calls `setState()`, React re-renders and mutates the DOM **synchronously before Step 10 (Browser Frame)** so the user never sees the intermediate frame.
+
+#### Separate Lifecycle: Unmount / Teardown (Does NOT Run on Normal Updates)
+
+Runs **only** when a component leaves the tree or its `key` changes:
+
+`1. useInsertionEffect() & useLayoutEffect() cleanup, ref detach & DOM removal (sync in Commit Mutation) → 2. Top-down useEffect() cleanup (passive) → 3. Discard fiber links & memoizedState list`
+
+#### React Internals References
+
+- [01. Fiber Architecture, Lanes & Concurrent Scheduling](ReactInternals/01_Fiber_Lanes_and_Scheduling.md) — Double buffering (`current` vs `workInProgress`), `requestUpdateLane()`, `getNextLanes()`, and 5 ms `MessageChannel` time-slicing.
+- [02. Hooks, State, Refs & Effect Timing Internals](ReactInternals/02_Hooks_State_and_Refs_Internals.md) — `memoizedState` linked list, `Object.is` eager bailout, `useInsertionEffect` vs `useLayoutEffect` vs `useEffect`, and `useSyncExternalStore`.
+- [03. Lifecycle, Portals, Context & Error Boundaries](ReactInternals/03_Lifecycle_Portals_Context_and_Error_Boundaries.md) — Top-down Render order, bottom-up effect execution, and top-down unmount cleanup.
+- [04. Reconciliation, Keys & JSX Under The Hood](ReactInternals/04_Reconciliation_Keys_and_JSX_Under_The_Hood.md) — Element diffing and key matching during `beginWork()`.
 
 #### Detailed Explanation & Edge Cases
 
@@ -222,38 +208,24 @@ sequenceDiagram
 
 ### 4.2. `useReducer` (Local Deterministic State Transitions)
 
-#### Flow Pipeline Formula
+#### Linear Step Breakdown
 
-$$\text{UI} \xrightarrow{\text{dispatch(action)}} \text{reducer(state, action)} \xrightarrow{\text{pure compute}} \text{Next state computed} \xrightarrow{} \text{UI re-renders} \xrightarrow{\text{useEffect(..., [status])}} \text{Async side effect} \xrightarrow{\text{dispatch(nextAction)}} \text{reducer(state, nextAction)} \xrightarrow{} \text{UI re-renders / retries}$$
-
-#### Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User / UI
-    participant Comp as Component
-    participant Reducer as reducer(state, action)
-    participant Effect as useEffect([state.status])
-    participant Ext as Async Service / API
-
-    User->>Comp: Click Action (e.g. "Submit Form")
-    Comp->>Reducer: dispatch({ type: "SUBMIT_INIT" })
-    Reducer-->>Comp: Returns { status: "loading", error: null }
-    Comp->>Comp: UI re-renders with loading spinner
-    Comp->>Effect: Status change triggers useEffect
-    Effect->>Ext: Invoke async call(payload)
-    alt Success Case
-        Ext-->>Effect: Resolves with data
-        Effect->>Reducer: dispatch({ type: "SUBMIT_SUCCESS", payload })
-        Reducer-->>Comp: Returns { status: "idle", data }
-        Comp->>Comp: UI re-renders with success view
-    else Failure / Retry Case
-        Ext-->>Effect: Rejects with error
-        Effect->>Reducer: dispatch({ type: "SUBMIT_ERROR", error })
-        Reducer-->>Comp: Returns { status: "error", error }
-        Comp->>Comp: UI re-renders with retry button
-    end
+```text
+1. User clicks action (e.g. "Submit Form")
+   ↓
+2. Component calls dispatch({ type: "SUBMIT_INIT" })
+   ↓
+3. Pure reducer(state, action) returns { status: "loading", error: null }
+   ↓
+4. UI re-renders with loading spinner
+   ↓
+5. useEffect([state.status]) fires async API call
+   ↓
+6. API settles:
+   - Success → dispatch({ type: "SUBMIT_SUCCESS", payload }) → { status: "idle", data }
+   - Failure → dispatch({ type: "SUBMIT_ERROR", error })     → { status: "error", error }
+   ↓
+7. UI re-renders with success view or retry button
 ```
 
 #### Detailed Explanation & Edge Cases
@@ -266,41 +238,24 @@ sequenceDiagram
 
 ### 4.3. Redux Slice (`createSlice` + `createAsyncThunk`)
 
-#### Flow Pipeline Formula
+#### Linear Step Breakdown
 
-$$\text{UI} \xrightarrow{\text{dispatch(thunk(arg))}} \text{Thunk dispatches pending} \xrightarrow{} \text{extraReducers sets loading} \xrightarrow{} \text{UI re-renders} \xrightarrow{\text{Async finishes/fails}} \text{Thunk dispatches fulfilled/rejected} \xrightarrow{} \text{extraReducers updates data/error} \xrightarrow{} \text{UI re-renders} \xrightarrow{\text{UI re-dispatch}} \text{Retrigger}$$
-
-#### Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User / UI
-    participant Store as Redux Store
-    participant Thunk as createAsyncThunk
-    participant Slice as Slice extraReducers
-    participant API as Remote API Server
-
-    User->>Store: dispatch(fetchUserById(userId))
-    Store->>Thunk: Intercepted by redux-thunk middleware
-    Thunk->>Store: dispatch(fetchUserById.pending)
-    Store->>Slice: extraReducers handles .pending
-    Slice-->>Store: state.status = "loading", state.error = null
-    Store-->>User: Subscribed UI re-renders (Spinner)
-    Thunk->>API: Execute async API payload creator
-    alt API Success
-        API-->>Thunk: Returns response data
-        Thunk->>Store: dispatch(fetchUserById.fulfilled(data))
-        Store->>Slice: extraReducers handles .fulfilled
-        Slice-->>Store: state.status = "succeeded", state.user = data
-        Store-->>User: Subscribed UI re-renders (User Profile)
-    else API Failure
-        API-->>Thunk: Throws / returns error
-        Thunk->>Store: dispatch(fetchUserById.rejected(error))
-        Store->>Slice: extraReducers handles .rejected
-        Slice-->>Store: state.status = "failed", state.error = error
-        Store-->>User: Subscribed UI re-renders (Error banner with Retry)
-    end
+```text
+1. UI calls dispatch(fetchUserById(userId))
+   ↓
+2. redux-thunk middleware intercepts the thunk
+   ↓
+3. Thunk dispatches fetchUserById.pending
+   ↓
+4. Slice extraReducers sets status = "loading", error = null → UI renders spinner
+   ↓
+5. Thunk executes async API payload creator
+   ↓
+6. API settles:
+   - Success → dispatch(fulfilled(data))  → status = "succeeded", user = data
+   - Failure → dispatch(rejected(error))  → status = "failed", error = error
+   ↓
+7. Subscribed UI components re-render (profile or error banner with retry)
 ```
 
 #### Detailed Explanation & Edge Cases
@@ -313,42 +268,24 @@ sequenceDiagram
 
 ### 4.4. Redux-Saga (Generator-Driven Side-Effect Orchestration)
 
-#### Flow Pipeline Formula
+#### Linear Step Breakdown
 
-$$\text{UI} \xrightarrow{\text{dispatch(action)}} \text{Store} \xrightarrow{\text{Middleware intercepts}} \text{Saga watcher matches action} \xrightarrow{} \text{Saga worker runs effects (call/put/select/retry)} \xrightarrow{\text{yield put}} \text{Dispatches result action} \xrightarrow{} \text{Reducers update state} \xrightarrow{} \text{UI re-renders}$$
-
-#### Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User / UI
-    participant Store as Redux Store & Reducers
-    participant Mid as Saga Middleware
-    participant Watcher as Watcher Saga (takeLatest)
-    participant Worker as Worker Saga (Generator)
-    participant API as External Service
-
-    User->>Store: dispatch({ type: "USER_FETCH_REQUESTED", id: 42 })
-    Store->>Mid: Action passes through middleware
-    Mid->>Watcher: Yields matching action
-    Note over Watcher,Worker: takeLatest cancels any active previous worker
-    Watcher->>Worker: Spawns worker saga task
-    Worker->>Worker: yield select(selectAuthToken)
-    Worker->>API: yield call(api.fetchUser, id, token)
-    alt Request Successful
-        API-->>Worker: HTTP 200 payload
-        Worker->>Store: yield put({ type: "USER_FETCH_SUCCEEDED", user })
-        Store->>Store: Reducer updates user state
-        Store-->>User: UI components re-render with fresh data
-    else Request Failed (Retry Logic)
-        API-->>Worker: Network Error / 503
-        Worker->>Worker: yield delay(1000) (non-blocking backoff)
-        Worker->>API: yield call(api.fetchUser, id, token) (Retry)
-        API-->>Worker: HTTP 200 payload
-        Worker->>Store: yield put({ type: "USER_FETCH_SUCCEEDED", user })
-        Store-->>User: UI components re-render
-    end
+```text
+1. UI calls dispatch({ type: "USER_FETCH_REQUESTED", id: 42 })
+   ↓
+2. Saga middleware passes action to Watcher Saga (takeLatest)
+   ↓
+3. Watcher cancels any in-flight previous worker and spawns a new Worker Saga
+   ↓
+4. Worker runs yield select(selectAuthToken)
+   ↓
+5. Worker runs yield call(api.fetchUser, id, token)
+   ↓
+6. API settles:
+   - Success → yield put({ type: "USER_FETCH_SUCCEEDED", user })
+   - Failure → yield delay(1000) → retry call() → yield put(result action)
+   ↓
+7. Reducers update Redux store → subscribed UI re-renders
 ```
 
 #### Detailed Explanation & Edge Cases
@@ -362,33 +299,20 @@ sequenceDiagram
 
 ### 4.5. Zustand (Minimalist Pub-Sub Global State)
 
-#### Flow Pipeline Formula
+#### Linear Step Breakdown
 
-$$\text{UI} \xrightarrow{\text{action / set(updater)}} \text{Store state updates} \xrightarrow{\text{Pub-sub notification}} \text{useSyncExternalStore / selector checks equality} \xrightarrow{} \text{Only subscribing component re-renders} \xrightarrow{\text{Async action resolves}} \text{set(newData)} \xrightarrow{} \text{Subscribers re-render}$$
-
-#### Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User / UI
-    participant CompA as Component A (Subscriber)
-    participant CompB as Component B (Non-subscriber)
-    participant Store as Zustand Store (Pub-Sub)
-    participant API as Backend API
-
-    User->>CompA: User triggers action (e.g. click "Update Cart")
-    CompA->>Store: store.getState().addToCart(item)
-    Store->>API: Async fetch / Cart Sync
-    Store->>Store: set((state) => ({ cart: [...state.cart, item] }))
-    Store->>Store: Notify listener callbacks (useSyncExternalStore)
-    Note over Store,CompA: Selector: state => state.cart.length
-    Store-->>CompA: Selected slice changed -> RE-RENDER Component A
-    Note over Store,CompB: Selector: state => state.userTheme
-    Store-->>CompB: Selected slice UNCHANGED -> ZERO re-render
-    API-->>Store: Cart API returns confirmation
-    Store->>Store: set({ isSyncing: false })
-    Store-->>CompA: Re-renders updated status
+```text
+1. UI calls store action (e.g. addToCart(item))
+   ↓
+2. Action triggers optional async API call and runs set(updater)
+   ↓
+3. Store notifies listener callbacks via useSyncExternalStore
+   ↓
+4. Each component checks its selector equality:
+   - Component A (state.cart.length changed) → re-renders
+   - Component B (state.userTheme unchanged) → skipped (0 re-renders)
+   ↓
+5. Async API resolves → set({ isSyncing: false }) → matching subscribers re-render
 ```
 
 #### Detailed Explanation & Edge Cases
@@ -401,33 +325,22 @@ sequenceDiagram
 
 ### 4.6. MobX (Transparent Functional Reactive Programming - TFRP)
 
-#### Flow Pipeline Formula
+#### Linear Step Breakdown
 
-$$\text{UI (Observer)} \xrightarrow{\text{User action / method}} \text{Action mutates @observable property} \xrightarrow{} \text{MobX Dependency Graph detects mutation} \xrightarrow{} \text{Computed values lazily recalculate} \xrightarrow{} \text{Reactions / observer components auto-track dereferenced properties} \xrightarrow{} \text{Micro-level surgical re-render of exact component only}$$
-
-#### Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User / UI
-    participant Comp as observer(Component)
-    participant Action as Action (@action / runInAction)
-    participant Obs as Observable State (Proxy/Getter)
-    participant CompVal as Computed Value (@computed)
-    participant DepGraph as MobX Reactive Graph
-
-    Comp->>Obs: Initial Render: dereferences user.firstName & user.lastName
-    Obs->>DepGraph: Record Component as subscriber to firstName & lastName
-    User->>Comp: Input new firstName
-    Comp->>Action: userStore.setFirstName("Jane")
-    Action->>Obs: Mutates observable field in-place
-    Obs->>DepGraph: Report change on "firstName"
-    DepGraph->>CompVal: Invalidate fullName computed cache
-    DepGraph->>Comp: Trigger reaction: schedule surgical re-render
-    Comp->>CompVal: Read user.fullName
-    CompVal-->>Comp: Returns memoized "Jane Doe"
-    Comp->>Comp: Component re-renders with new name
+```text
+1. Initial render: observer(Component) reads user.firstName and user.lastName
+   ↓
+2. MobX records Component as a subscriber to those exact properties
+   ↓
+3. User triggers @action (e.g. userStore.setFirstName("Jane"))
+   ↓
+4. Observable Proxy detects in-place mutation on "firstName"
+   ↓
+5. Dependency graph invalidates memoized @computed fullName
+   ↓
+6. MobX triggers surgical re-render of subscribed observer(Component) only
+   ↓
+7. Component reads recomputed user.fullName ("Jane Doe") and updates DOM
 ```
 
 #### Detailed Explanation & Edge Cases
@@ -440,42 +353,24 @@ sequenceDiagram
 
 ### 4.7. XState (v5/v6 Actor Model & Statecharts)
 
-#### Flow Pipeline Formula
+#### Linear Step Breakdown
 
-$$\text{UI} \xrightarrow{\text{actor.send(event)}} \text{Actor} \xrightarrow{} \text{Machine (reads current state + context + event)} \xrightarrow{} \text{Transition fn checks conditions and returns } \lbrace \text{target}, \text{context} \rbrace + \text{enq(...) effects} \xrightarrow{} \text{Actor commits snapshot and context} \xrightarrow{} \text{Actor executes effects (API / spawn / emit / sendTo)} \xrightarrow{} \text{Async/external result emits new event} \xrightarrow{\text{actor.send(nextEvent)}} \text{Machine transitions to next state / retry} \xrightarrow{} \text{UI re-renders}$$
-
-#### Sequence Diagram
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as User / UI
-    participant MachineActor as State Machine Actor
-    participant Engine as Transition Engine (Pure)
-    participant EffectQ as Enqueued Actions Queue
-    participant Ext as External Service / Child Actor
-
-    User->>MachineActor: actor.send({ type: "SUBMIT_PAYMENT", amount: 100 })
-    MachineActor->>Engine: Evaluate: (currentState="idle", context, event)
-    Engine->>Engine: Validate guards (isAmountValid === true)
-    Engine-->>MachineActor: Returns { target: "authorizing", context, actions: [enq.assign, enq.sendTo] }
-    MachineActor->>MachineActor: Commit snapshot { value: "authorizing", context }
-    MachineActor-->>User: UI re-renders (Displays Authorization Progress)
-    MachineActor->>EffectQ: Flush & execute enqueued side effects
-    EffectQ->>Ext: Invoke payment gateway API / spawn actor
-    alt Payment Authorized
-        Ext-->>MachineActor: Emits event: { type: "PAYMENT_SUCCESS", txId: "tx_123" }
-        MachineActor->>Engine: Evaluate: (currentState="authorizing", event)
-        Engine-->>MachineActor: Returns { target: "confirmed", context }
-        MachineActor->>MachineActor: Commit snapshot { value: "confirmed" }
-        MachineActor-->>User: UI re-renders (Receipt & Success Screen)
-    else Payment Declined / Network Error
-        Ext-->>MachineActor: Emits event: { type: "PAYMENT_FAILURE", error: "Card Expired" }
-        MachineActor->>Engine: Evaluate: (currentState="authorizing", event)
-        Engine-->>MachineActor: Returns { target: "failed", context: { error } }
-        MachineActor->>MachineActor: Commit snapshot { value: "failed", context }
-        MachineActor-->>User: UI re-renders (Error banner + Retry action)
-    end
+```text
+1. UI calls actor.send({ type: "SUBMIT_PAYMENT", amount: 100 })
+   ↓
+2. Pure transition engine reads (currentState, context, event) and checks guards
+   ↓
+3. Engine returns { target: "authorizing", context, actions: [enq.assign, enq.sendTo] }
+   ↓
+4. Actor commits snapshot { value: "authorizing", context } → UI renders progress
+   ↓
+5. Actor flushes enqueued effects (API call / spawn / emit / sendTo)
+   ↓
+6. External service emits next event back into Actor:
+   - PAYMENT_SUCCESS → transitions to "confirmed" (receipt screen)
+   - PAYMENT_FAILURE → transitions to "failed" (error banner + retry)
+   ↓
+7. Actor commits new snapshot and UI re-renders
 ```
 
 #### Detailed Explanation & Edge Cases
@@ -506,57 +401,11 @@ Never ask _"Should this go into Redux/Global store?"_ first. Global state is the
 └────┴────────────────────────────────────────────────────────┴───────────┴────────────────────────┘
 ```
 
-### Architectural Elimination Flowchart
-
-```mermaid
-flowchart TD
-    Start([New Value / State Need]) --> Step1{1. Does the server own it?<br/>Fetched from API/DB?}
-
-    Step1 -- "Yes (Borrowed)" --> Bucket1[1. Server State Bucket]
-    Bucket1 --> Tool1["Tool: TanStack Query / RTK Query / SWR
-(Auto-cache, dedupe, invalidate, refetch)"]
-
-    Step1 -- "No" --> Step2{2. Should it survive refresh<br/>or be shareable via URL link?}
-
-    Step2 -- "Yes (Shareable)" --> Bucket2[2. URL State Bucket]
-    Bucket2 --> Tool2["Tool: useSearchParams / Nuqs / Route Params
-(Filters, pagination, active tab, sort)"]
-
-    Step2 -- "No" --> Step3{3. Does exactly one widget care<br/>and does it die with it?}
-
-    Step3 -- "Yes (Isolated UI)" --> Bucket3[3. Local State Bucket]
-    Bucket3 --> Tool3["Tool: useState / useReducer / useRef
-(Dropdowns, tooltips, form drafts, modals)"]
-
-    Step3 -- "No" --> Step4{4. Is it the state of a process<br/>with legal, finite steps?}
-
-    Step4 -- "Yes (State Machine)" --> Bucket4[4. Workflow State Bucket]
-    Bucket4 --> Tool4["Tool: XState / Compound useReducer
-(Checkout funnels, KYC verification, wizards)"]
-
-    Step4 -- "No" --> Step5{5. Still left over, client-owned,<br/>and needed across unrelated views?}
-
-    Step5 -- "Yes (True Global)" --> Bucket5[5. Global State Bucket]
-    Bucket5 --> Tool5["Tool: Zustand / Redux Toolkit / MobX
-(Theme, Auth session, Audio player, Canvas tools)"]
-
-    style Start fill:#f1f5f9,stroke:#64748b,stroke-width:2px
-    style Bucket1 fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
-    style Bucket2 fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
-    style Bucket3 fill:#f3f4f6,stroke:#374151,stroke-width:2px,color:#111827
-    style Bucket4 fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12
-    style Bucket5 fill:#fce7f3,stroke:#db2777,stroke-width:2px,color:#831843
-```
-
 ---
 
 ## 6. Redux Toolkit (RTK) Complete Reference
 
 Modern Redux applications use Redux Toolkit (RTK) to eliminate boilerplate code and enforce immutability via Immer.
-
-```text
-UI Trigger -> dispatch(action) -> middleware -> reducer(previousState, action) -> next state -> UI re-renders
-```
 
 ### 6.1. Store Configuration & Typed Hooks
 
@@ -1169,52 +1018,19 @@ Choosing the wrong state management tool costs thousands of developer hours in u
 
 ---
 
-### 11.2. Architectural Decision Tree
+### 11.2. Linear Decision Ladder
 
-```mermaid
-flowchart TD
-    Start([What kind of data are you managing?]) --> Q1{Is it fetched from an API<br/>and owned by the server?}
+Run each new piece of state through Steps 1 to 7 in order. Stop at the first **Yes**.
 
-    Q1 -- "Yes (Server State)" --> S1[Use TanStack Query or RTK Query]
-    S1 --> S1_Note["Provides automatic cache, dedupe, staleTime,<br/>window focus refetch, optimistic updates"]
-
-    Q1 -- "No" --> Q2{Must it survive refresh<br/>and be shareable via URL?}
-
-    Q2 -- "Yes (URL State)" --> S2[Use URL Search Params / Nuqs]
-    S2 --> S2_Note["Filters, sorting, tabs, pagination, active modal ID"]
-
-    Q2 -- "No" --> Q3{Is it needed by only 1 component<br/>or immediate children?}
-
-    Q3 -- "Yes (Local UI State)" --> S3[Use useState or useReducer]
-    S3 --> S3_Note["Dropdown open/close, input drafts, tooltips"]
-
-    Q3 -- "No" --> Q4{Is it a multi-step process<br/>with strict legal transitions & states?}
-
-    Q4 -- "Yes (Workflow State)" --> S4[Use XState v5/v6]
-    S4 --> S4_Note["Checkout funnels, KYC verification, complex wizards,<br/>game engines, multi-actor coordination"]
-
-    Q4 -- "No" --> Q5{Does it require high-frequency,<br/>surgical mutations like spreadsheets/CANVAS?}
-
-    Q5 -- "Yes (Reactive Mutability)" --> S5[Use MobX]
-    S5 --> S5_Note["Spreadsheet cells, interactive canvas, CAD, complex graphs"]
-
-    Q5 -- "No" --> Q6{Is your team large, requiring strict<br/>unidirectional architecture & time-travel?}
-
-    Q6 -- "Yes (Enterprise Governance)" --> S6[Use Redux Toolkit]
-    S6 --> S6_Note["Add Redux-Saga only for complex concurrent races/queues"]
-
-    Q6 -- "No (Modern Lean App)" --> S7[Use Zustand]
-    S7 --> S7_Note["Cart, theme, auth token, audio player, global UI settings"]
-
-    style Start fill:#f1f5f9,stroke:#64748b,stroke-width:2px
-    style S1 fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a
-    style S2 fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d
-    style S3 fill:#f3f4f6,stroke:#374151,stroke-width:2px,color:#111827
-    style S4 fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12
-    style S5 fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f
-    style S6 fill:#fce7f3,stroke:#db2777,stroke-width:2px,color:#831843
-    style S7 fill:#e0e7ff,stroke:#4f46e5,stroke-width:2px,color:#312e81
-```
+| Step  | Question                                              | If Yes → Use                                             | Common Examples                                                              |
+| :---- | :---------------------------------------------------- | :------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| **1** | Fetched from an API and owned by the server?          | **TanStack Query / RTK Query**                           | User profiles, feeds, carts; auto-cache, dedupe, refetch, optimistic updates |
+| **2** | Must it survive refresh and be shareable via URL?     | **URL Search Params / `nuqs`**                           | Filters, sorting, tabs, pagination, active modal ID                          |
+| **3** | Needed by only one component or immediate children?   | **`useState` / `useReducer`**                            | Dropdown open/close, input drafts, tooltips                                  |
+| **4** | Multi-step process with strict legal transitions?     | **XState v5/v6**                                         | Checkout funnels, KYC verification, wizards, multi-actor coordination        |
+| **5** | High-frequency surgical mutations across large trees? | **MobX**                                                 | Spreadsheet cells, interactive canvas, CAD, complex graphs                   |
+| **6** | Large team needing strict governance and time-travel? | **Redux Toolkit** (+ Saga only for complex races/queues) | Enterprise apps, audit trails, strict unidirectional flow                    |
+| **7** | Otherwise (lean global client state)                  | **Zustand**                                              | Cart, theme, auth token, audio player, global UI settings                    |
 
 ---
 

@@ -33,7 +33,7 @@
 
 ## Architectural Taxonomy: The Advanced Tier
 
-While classical state management models applications using **Top-Down stores** (Redux, Zustand) or **Local Closures** (`useState`: `Initialize → Enqueue → Render → Commit/Paint → Teardown`), modern enterprise frontend engineering demands solutions for **high-frequency mutations**, **distributed browser tabs**, **network resilience**, and **zero-lag user input** (classified by the [5 Interrogation Questions](state-management.md#the-5-interrogation-questions)).
+While classical state management models applications using **Top-Down stores** (Redux, Zustand) or **Local Closures** (`useState`: see [React Fiber → Browser Pipeline](state-management.md#41-usestate-native-local-state--full-react-fiber--browser-pipeline)), modern enterprise frontend engineering demands solutions for **high-frequency mutations**, **distributed browser tabs**, **network resilience**, and **zero-lag user input** (classified by the [5 Interrogation Questions](state-management.md#the-5-interrogation-questions)).
 
 ```
                         ADVANCED FRONTEND STATE CAPABILITIES
@@ -246,15 +246,8 @@ export function RegistrationForm() {
 
 ### 3.1. The Optimistic Rollback Lifecycle
 
-```math
-\text{User Click} \rightarrow \text{Snapshot Current Cache} \rightarrow \text{Mutate Local Cache Instantly (Optimistic)} \rightarrow \text{Trigger HTTP Request} \rightarrow \begin{cases} \mathbf{Success:} & \text{Confirm and Replace Temporary ID} \\ \mathbf{Failure:} & \text{Rollback Cache to Snapshot and Toast Error} \end{cases}
-```
-
-#### Mermaid Sequence Diagram
-
 ```mermaid
 sequenceDiagram
-    autonumber
     actor User as User / UI
     participant Cache as TanStack / RTKQ Cache
     participant API as Backend Server
