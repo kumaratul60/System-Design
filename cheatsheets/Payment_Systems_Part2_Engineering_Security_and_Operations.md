@@ -30,12 +30,30 @@
     - [Card CIT vs. MIT \& UPI AutoPay](#card-cit-vs-mit--upi-autopay)
     - [End-to-End Auto-Debit Lifecycle (CIT Setup -\> MIT Renewal)](#end-to-end-auto-debit-lifecycle-cit-setup---mit-renewal)
     - [Handling Failed Auto-Debits (Dunning \& Account Updater)](#handling-failed-auto-debits-dunning--account-updater)
-  - [10. Pitfalls, Staff-Level Harness Grill \& Cheat Matrix](#10-pitfalls-staff-level-harness-grill--cheat-matrix)
+  - [10. Slot Locking \& Concurrency: Optimistic, Pessimistic \& Multi-Window](#10-slot-locking--concurrency-optimistic-pessimistic--multi-window)
+    - [Optimistic vs. Pessimistic vs. Distributed Lease Matrix](#optimistic-vs-pessimistic-vs-distributed-lease-matrix)
+    - [Two-Layer Slot-Locking Architecture](#two-layer-slot-locking-architecture)
+    - [Same User, Same Slot: Multi-Tab, Multi-Window \& Multi-Device](#same-user-same-slot-multi-tab-multi-window--multi-device)
+    - [Production Fencing Pattern (Redis Hold + SQL Guard)](#production-fencing-pattern-redis-hold--sql-guard)
+  - [11. End-to-End Flow: Disconnects, Closed Tabs \& The 4:58 Timer Edge Case](#11-end-to-end-flow-disconnects-closed-tabs--the-458-timer-edge-case)
+    - [Complete Slot and Payment State Machine](#complete-slot-and-payment-state-machine)
+    - [What Happens When the Tab Closes or Internet Drops](#what-happens-when-the-tab-closes-or-internet-drops)
+    - [The 4:58 / 5:00 Timer Edge Case (Late Click vs. Hard Cutoff)](#the-458--500-timer-edge-case-late-click-vs-hard-cutoff)
+    - [Late-Authorization Resolution Outcomes](#late-authorization-resolution-outcomes)
+  - [12. Duplicate-Payment Defense \& Third-Party Providers (Stripe, Razorpay, Paddle, Adyen)](#12-duplicate-payment-defense--third-party-providers-stripe-razorpay-paddle-adyen)
+    - [Seven-Layer Duplicate-Payment Defense](#seven-layer-duplicate-payment-defense)
+    - [Provider Comparison Matrix](#provider-comparison-matrix)
+    - [Provider-Specific Flows and Caveats](#provider-specific-flows-and-caveats)
+  - [13. Pitfalls, Staff-Level Harness Grill \& Cheat Matrix](#13-pitfalls-staff-level-harness-grill--cheat-matrix)
     - [Critical Pitfalls \& Anti-Patterns](#critical-pitfalls--anti-patterns)
     - [Staff-Level "Harness Grill"](#staff-level-harness-grill)
       - [Q1: A user clicks "Pay" twice or the gateway times out on a UPI/Card charge. How do you prevent double charging?](#q1-a-user-clicks-pay-twice-or-the-gateway-times-out-on-a-upicard-charge-how-do-you-prevent-double-charging)
       - [Q2: Why can a webhook arrive _before_ your synchronous `POST /payment_intents` HTTP response returns?](#q2-why-can-a-webhook-arrive-before-your-synchronous-post-payment_intents-http-response-returns)
       - [Q3: How does Netflix keep charging your card after your old plastic card expires?](#q3-how-does-netflix-keep-charging-your-card-after-your-old-plastic-card-expires)
+      - [Q4: The same user opens the same seat in two tabs and clicks "Pay" in both. What happens?](#q4-the-same-user-opens-the-same-seat-in-two-tabs-and-clicks-pay-in-both-what-happens)
+      - [Q5: The hold timer shows 5:00 minutes. The user clicks "Continue" at 4:58, and the bank takes 8 seconds. Do you sell the seat?](#q5-the-hold-timer-shows-500-minutes-the-user-clicks-continue-at-458-and-the-bank-takes-8-seconds-do-you-sell-the-seat)
+      - [Q6: Why must the server not cancel a payment when a user closes the tab?](#q6-why-must-the-server-not-cancel-a-payment-when-a-user-closes-the-tab)
+      - [Q7: A `POST /transactions` call to Paddle times out. Why must you not blindly retry it?](#q7-a-post-transactions-call-to-paddle-times-out-why-must-you-not-blindly-retry-it)
     - [Summary Cheat Matrix](#summary-cheat-matrix)
 
 ---
@@ -469,7 +487,301 @@ flowchart TD
 
 ---
 
-## 10. Pitfalls, Staff-Level Harness Grill & Cheat Matrix
+## 10. Slot Locking & Concurrency: Optimistic, Pessimistic & Multi-Window
+
+Inventory systems (movies, flights, concerts, and hotel rooms) separate a **temporary hold** from a **permanent booking**. The frontend improves user experience, but the backend database stays the single source of truth.
+
+Related blueprints: [Movie Booking System](../Prep/07-Problem-Bank/E-commerce%20&%20Booking%20Systems/02-Design-Movie-Booking-System.md) and [Payment Gateway Blueprint](../Prep/07-Problem-Bank/Financial%20&%20Payment%20Systems/02-Design-Payment-Gateway.md).
+
+### Optimistic vs. Pessimistic vs. Distributed Lease Matrix
+
+| Locking Strategy | Mechanism | Best For | Pros | Cons & Risks |
+| :--- | :--- | :--- | :--- | :--- |
+| **Optimistic Locking** | `UPDATE ... SET version = version + 1 WHERE id = $1 AND version = $2` | Low-contention edits, cart price updates, profile writes | No lock wait; high read throughput | High retry rate on hot seats (concert drops) |
+| **Pessimistic Locking** | `SELECT ... FROM seats WHERE id = $1 FOR UPDATE` inside SQL TX | Final booking commit, wallet debit, flight PNR issuance | Prevents concurrent row writes inside the DB | Holds DB connections; fails under 50K QPS hold storms |
+| **Distributed Lease (Redis)** | Atomic Lua `SET seat_key hold_token NX EX 300` | Temporary 5 to 10 min holds for movies, flights, and events | Sub-2 ms latency; auto-expires via TTL | Volatile memory; needs DB fencing at commit time |
+| **Hybrid (Recommended)** | Redis hold lease + SQL `FOR UPDATE` + `lock_version` at confirm | Production ticketing and airline checkout | Protects DB from read storms and guarantees zero double-booking | Extra code to reconcile hold and DB state |
+
+> [!NOTE]
+> **Airline Seats vs. Movie Tickets:** Airlines keep inventory inside Global Distribution Systems (GDS) such as Amadeus or Sabre. They issue a PNR time-limit hold (often 10 to 20 min) before ticket issuance. Movie platforms lock `show_seats` directly with Redis Lua scripts and PostgreSQL transactions.
+
+### Two-Layer Slot-Locking Architecture
+
+```mermaid
+flowchart TD
+    UI["Client UI (Web / App)"] -->|"1. Request hold (slotIds)"| API["Booking API"]
+    API -->|"2. Atomic Lua SET NX EX 300"| Redis["Redis Lease Cache (Fast Filter)"]
+    Redis -->|"Fail: key exists"| Reject["HTTP 409 Slot Taken"]
+    Redis -->|"Pass: hold_token + expires_at"| API
+    API -->|"3. Return hold_token + server clock"| UI
+    API -->|"4. Broadcast SLOT_HELD"| WS["WebSocket / SSE Cluster"]
+    UI -->|"5. Pay with hold_token + Idempotency-Key"| PayAPI["Checkout & Payment API"]
+    PayAPI -->|"6. Verify lease + Extend IN_PAYMENT"| Redis
+    PayAPI -->|"7. Charge PSP"| PSP["Payment Gateway"]
+    PSP -->|"8. Success"| DB["PostgreSQL (SELECT FOR UPDATE + version)"]
+    DB -->|"9. COMMIT BOOKED + Delete lease"| Redis
+```
+
+### Same User, Same Slot: Multi-Tab, Multi-Window & Multi-Device
+
+A user can open the same movie seat or flight seat in Tab A, Tab B, a second browser window, or a phone. Each context has different coordination limits.
+
+| Scope | Same Origin? | Frontend Mechanism | Backend Guarantee | Result for User |
+| :--- | :--- | :--- | :--- | :--- |
+| **Two Tabs (Same Browser)** | Yes | `BroadcastChannel` + `navigator.locks` (Web Locks API) | Shared `hold_token` bound to `(user_id, slot_id)` | Tab B syncs live, shows "Active in another tab", or resumes the same checkout |
+| **Two Windows (Same Profile)** | Yes | `BroadcastChannel` + `localStorage` `storage` event | Same `hold_token` and `order_id` | Window B disables duplicate "Pay" or offers "Take over checkout" |
+| **Incognito Window** | Isolated | None (storage and channels are isolated) | Backend checks `UNIQUE` active hold on `slot_id` and `user_id` | Backend recognizes owner or returns HTTP 409 |
+| **Phone + Laptop (Same User)** | Different devices | None (no shared browser API) | Backend returns existing `hold_token` OR issues a new fenced `attempt_id` | Only one `order_id` and `Idempotency-Key` can win |
+| **Two Different Users** | No | None | Atomic Redis `SET NX` + SQL `FOR UPDATE` | First writer wins; second gets HTTP 409 immediately |
+
+> [!IMPORTANT]
+> **Frontend Locks Are UX Only.** `BroadcastChannel`, `localStorage`, and `navigator.locks` never prevent double-booking across incognito windows, phones, or modified clients. The backend MUST enforce ownership and idempotency.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant TabA as Tab A (Desktop)
+    participant TabB as Tab B (Desktop / Phone)
+    participant BC as BroadcastChannel (Same Profile)
+    participant BE as Booking & Payment API
+    participant Redis as Redis Lease Store
+    participant DB as PostgreSQL
+
+    TabA->>BE: POST /holds (slot A1, user U1)
+    BE->>Redis: SET slot:A1 {user:U1, hold:H1, ver:1} NX EX 300
+    Redis-->>BE: OK (expires_at = T0 + 300s)
+    BE-->>TabA: 200 OK (holdToken H1, orderId O1, lockVer 1)
+    TabA-->>BC: PostMessage (LOCK_ACTIVE, slot A1, hold H1)
+    BC-->>TabB: Show "Checkout active in another tab"
+
+    Note over TabB,BE: User still opens Tab B (or Phone) and clicks "Pay"
+    TabB->>BE: POST /holds (slot A1, user U1)
+    BE->>Redis: Inspect slot:A1 owner
+    alt Policy: Resume Same Hold (Best UX)
+        BE-->>TabB: 200 OK (same hold H1, order O1, remaining TTL)
+    else Policy: Reject Duplicate Active Hold
+        BE-->>TabB: 409 Conflict (slot already held by your session)
+    end
+
+    TabA->>BE: POST /checkout (order O1, hold H1, key K1)
+    TabB->>BE: POST /checkout (order O1, hold H1, key K1 or K2)
+    BE->>DB: INSERT orders_payment_attempt UNIQUE(order_id) WHERE state IN ('IN_PAYMENT','PAID')
+    Note over BE,DB: Tab A wins unique constraint. Tab B gets existing state or 409.
+    BE-->>TabA: Proceed to PSP with key K1
+    BE-->>TabB: 409 or redirect to live status view (order O1)
+```
+
+### Production Fencing Pattern (Redis Hold + SQL Guard)
+
+Use a monotonically increasing `lock_version` (fencing token) to block stale workers or expired tabs from committing a booking after another user claims the seat.
+
+```sql
+-- Only one active paid or in-flight booking per slot at any time.
+CREATE UNIQUE INDEX uq_active_slot_booking
+  ON slot_bookings (slot_id)
+  WHERE status IN ('IN_PAYMENT', 'CONFIRMED');
+```
+
+```typescript
+// Confirm only if the caller owns the exact hold_token and lock_version.
+async function confirmSlotBooking(
+  tx: DbTx,
+  input: { slotId: string; userId: string; holdToken: string; lockVersion: number; orderId: string; paymentId: string },
+) {
+  const seat = await tx.query(
+    `SELECT status, held_by_user_id, hold_token, lock_version, hold_expires_at, booked_order_id
+     FROM inventory_slots
+     WHERE id = $1
+     FOR UPDATE`,
+    [input.slotId],
+  );
+  const row = seat.rows[0];
+  if (!row) throw new Error('SLOT_NOT_FOUND');
+
+  // If the same order already succeeded (retry or webhook replay), return success.
+  if (row.status === 'BOOKED' && row.booked_order_id === input.orderId) {
+    return { status: 'ALREADY_CONFIRMED' as const };
+  }
+
+  // If the slot was re-sold or the fencing token changed, trigger auto-refund.
+  if (row.status === 'BOOKED' || row.hold_token !== input.holdToken || row.lock_version !== input.lockVersion) {
+    return { status: 'SLOT_LOST_REFUND_REQUIRED' as const };
+  }
+
+  await tx.query(
+    `UPDATE inventory_slots
+     SET status = 'BOOKED',
+         booked_order_id = $1,
+         payment_id = $2,
+         lock_version = lock_version + 1
+     WHERE id = $3`,
+    [input.orderId, input.paymentId, input.slotId],
+  );
+  return { status: 'CONFIRMED' as const };
+}
+```
+
+> [!TIP]
+> **Same-Browser Guard:** Pair the server fencing token with `navigator.locks.request('checkout-' + orderId, { ifAvailable: true }, ...)` inside Tab A. If Tab B opens on the same browser profile, it detects the lock immediately without hitting the API.
+
+---
+
+## 11. End-to-End Flow: Disconnects, Closed Tabs & The 4:58 Timer Edge Case
+
+Payments fail cleanly only when the **hold**, the **order**, and the **payment attempt** run as separate state machines with server-owned timestamps.
+
+### Complete Slot and Payment State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> AVAILABLE
+    AVAILABLE --> HELD: Acquire Redis Lease (TTL 300s)
+    HELD --> AVAILABLE: User Cancels or Lease Expires (No Payment Started)
+    HELD --> IN_PAYMENT: Click Continue before 05:00 (Add 120s Grace Cap)
+
+    IN_PAYMENT --> CONFIRMED: Payment Succeeded + Hold Valid
+    IN_PAYMENT --> PENDING_RECON: Network Timeout or Tab Closed
+    IN_PAYMENT --> AVAILABLE: Hard Decline (Card Declined, Not Debited)
+
+    PENDING_RECON --> CONFIRMED: Late Webhook Succeeded + Slot Still Free
+    PENDING_RECON --> LATE_AUTH_REFUND: Late Webhook Succeeded + Slot Re-sold
+    PENDING_RECON --> AVAILABLE: Provider Confirms Failed or Expired
+
+    LATE_AUTH_REFUND --> REFUNDED: Auto-Void (Uncaptured) or Auto-Refund (Captured)
+    CONFIRMED --> [*]
+    REFUNDED --> [*]
+```
+
+### What Happens When the Tab Closes or Internet Drops
+
+The outcome depends on **where** the drop occurs relative to the backend commit point. The frontend MUST NOT assume success or failure from a dropped connection.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as User
+    participant FE as Browser / Mobile App
+    participant BE as Merchant Backend
+    participant Redis as Redis Hold Store
+    participant PSP as Payment Gateway
+    participant Bank as Bank / UPI Switch
+    participant Worker as Recon Worker
+
+    User->>FE: Click "Continue to Pay"
+    FE->>BE: POST /checkout/start (holdToken, Idempotency-Key)
+
+    alt Case A: Drop Before Request Reaches BE
+        Note over FE,BE: No server record created
+        Redis-->>Redis: Hold TTL expires at 05:00
+        Note over User,Redis: Slot returns to AVAILABLE. Zero charge.
+    else Case B: Drop After BE Starts PSP Call (Tab Closed / Wi-Fi Off)
+        BE->>Redis: Transition slot to IN_PAYMENT (Grace TTL +120s)
+        BE->>PSP: Create charge / PaymentIntent (same Idempotency-Key)
+        PSP->>Bank: Auth / UPI ReqPay / 3DS2
+        FE--xBE: Browser tab closed (HTTP socket dies)
+        Bank-->>PSP: Approved (Money debited)
+        PSP-->>BE: Async Webhook (payment.succeeded)
+        BE->>BE: Verify HMAC + Deduplicate event_id
+        BE->>BE: Run confirmSlotBooking() (idempotent)
+        BE-->>User: Email / SMS / Push ticket confirmation
+    else Case C: Both Sync Response AND Webhook Delayed
+        Worker->>PSP: Poll GET /status after 30s, 2m, 10m
+        PSP-->>Worker: Return terminal status (succeeded / failed)
+        Worker->>BE: Apply same state transition (Confirm or Auto-Refund)
+    end
+```
+
+| Drop Point | Money Debited? | Slot State | What Happens Next | User Experience on Return |
+| :--- | :--- | :--- | :--- | :--- |
+| **Before `POST /checkout/start` hits BE** | No | `HELD` until 05:00, then `AVAILABLE` | Hold expires cleanly via TTL | Shows "Session expired — select seats again" |
+| **During `POST /checkout/start` (after BE receives)** | Maybe | `IN_PAYMENT` (grace TTL) | BE keeps running; client retry uses same `Idempotency-Key` | Polls `GET /orders/{id}/status` and shows live result |
+| **During 3DS2 / UPI app switch** | Pending | `IN_PAYMENT` (grace TTL) | Bank sends result to PSP; PSP fires webhook | Deep link or "My Bookings" shows `PENDING`, then `CONFIRMED` |
+| **After bank debit, before HTTP response** | Yes | `IN_PAYMENT` -> `CONFIRMED` | Webhook or recon worker fulfills booking server-side | Ticket appears in "My Bookings" plus email/SMS |
+| **After hold grace expires, bank approves late** | Yes | Re-sold to User B | Server detects `SLOT_LOST_REFUND_REQUIRED` | Auto-void or auto-refund triggers; user notified |
+
+> [!WARNING]
+> **CAUTION: Do not cancel a payment on `beforeunload`, `pagehide`, or `visibilitychange`.** On mobile, switching to Google Pay, PhonePe, or an OTP app triggers those events. Canceling the order there releases a slot while the user approves the debit.
+
+### The 4:58 / 5:00 Timer Edge Case (Late Click vs. Hard Cutoff)
+
+Suppose the checkout screen shows a **5:00 countdown**. The user clicks **Continue** at **04:58**, leaving 2 seconds on the clock. Bank authorization takes 5 to 15 seconds.
+
+```mermaid
+flowchart LR
+    T0["00:00 Hold Created<br/>(Server sets expires_at = T0 + 300s)"] --> T450["04:50 UI Warning<br/>(Client clock may lag 1-2s)"]
+    T450 --> T458["04:58 User Clicks Continue<br/>(Server checks NOW() < expires_at)"]
+    T458 -->|"Passes gate at 04:58.4"| Grace["04:58.4 -> IN_PAYMENT<br/>(One-time grace: +120s, hard cap 07:00)"]
+    T458 -->|"Arrives late at 05:00.2"| Reject["HTTP 409 HOLD_EXPIRED<br/>(Do NOT call PSP)"]
+    Grace --> Bank["04:59 - 05:08 Bank Auth / OTP"]
+    Bank -->|"Approved before 07:00"| Book["CONFIRMED (Same Slot)"]
+    Bank -->|"Approved after 07:00"| Race{"Slot still free?"}
+    Race -->|"Yes"| Book
+    Race -->|"No (sold to User B)"| Refund["Auto-Void or Auto-Refund"]
+```
+
+Follow four strict rules for timer cutoffs:
+
+1. **Trust only the server clock.** Send `expiresAt` and `serverNow` in the hold response. Compute the UI countdown from the offset `expiresAt - (Date.now() + skew)`.
+2. **Use a hard admission gate at the backend.** If `serverNow >= holdExpiresAt`, reject the request with `409 HOLD_EXPIRED` before calling the PSP.
+3. **Extend once on valid payment start.** If `serverNow < holdExpiresAt` (such as 04:58.4), change `HELD` to `IN_PAYMENT` atomically. Add one non-renewable grace window (120 s for cards, 180 s for UPI).
+4. **Never extend infinitely.** Enforce a hard cap (for example, `max_hold_time = 8 min`) so bots or stalled tabs cannot lock seats forever.
+
+> [!NOTE]
+> **Why Client Clocks Cannot Gate Payments:** A user's laptop clock can drift by seconds or be edited manually. A request clicked at "04:58" locally may reach the server at `05:00.2`. The server admission gate is always authoritative.
+
+### Late-Authorization Resolution Outcomes
+
+If the bank approves a charge **after** the `IN_PAYMENT` grace window expires, execute this exact decision table:
+
+| Slot State When Late Auth Arrives | Action | Financial Operation |
+| :--- | :--- | :--- |
+| **Still `AVAILABLE` (nobody bought it)** | Re-acquire atomically and mark `CONFIRMED` | Capture (or keep) the funds and issue the ticket |
+| **`HELD` by another user (not yet paid)** | Do **not** steal User B's active hold | Auto-void/refund User A, or wait only if business rules allow priority |
+| **`BOOKED` by another user** | Mark order `FAILED_SLOT_UNAVAILABLE` | Issue **Void** (if uncaptured) or **Auto-Refund** (if captured) immediately |
+| **Showtime/flight already departed** | Mark order `EXPIRED_LATE_PAYMENT` | Issue **Auto-Refund** immediately and send alert |
+
+---
+
+## 12. Duplicate-Payment Defense & Third-Party Providers (Stripe, Razorpay, Paddle, Adyen)
+
+### Seven-Layer Duplicate-Payment Defense
+
+No single check prevents duplicate charges across browsers, retries, networks, and PSPs. Combine seven independent layers:
+
+```mermaid
+flowchart TD
+    L1["1. UI Guard: Disable button + navigator.locks"] --> L2["2. Client Key: UUID Idempotency-Key per checkout attempt"]
+    L2 --> L3["3. Backend Lock: Atomic INSERT IN_PROGRESS + SHA-256 payload hash"]
+    L3 --> L4["4. DB Constraint: UNIQUE(order_id) WHERE status IN ('IN_PAYMENT','CONFIRMED')"]
+    L4 --> L5["5. PSP Key: Forward Idempotency-Key to gateway API"]
+    L5 --> L6["6. Webhook Dedup: UNIQUE(provider, event_id) + HMAC check"]
+    L6 --> L7["7. EOD Recon: 3-way match (Internal DB, PSP Settlement, Bank)"]
+```
+
+> [!IMPORTANT]
+> **Always Hash the Request Body.** Store `sha256(canonical_payload)` alongside the `idempotency_key` (see [Section 3](#production-code-patterns)). If a client reuses the same key with a different amount or `order_id`, reject it with HTTP `422` or `409`.
+
+### Provider Comparison Matrix
+
+| Capability | Stripe (v1 / v2) | Razorpay | Paddle Billing | Adyen |
+| :--- | :--- | :--- | :--- | :--- |
+| **Idempotency Mechanism** | Header `Idempotency-Key` on `POST` | Endpoint-specific headers: `X-Payout-Idempotency`, `X-Refund-Idempotency`, `X-Transfer-Idempotency` | **No** client-supplied `Idempotency-Key` header on arbitrary `POST` calls | Header `idempotency-key` on `POST` (max 64 chars, UUID recommended) |
+| **Key Retention (TTL)** | API v1: at least **24 hours**. API v2: **30 days** | Endpoint-scoped (exact retry tracking per payout, refund, or transfer) | N/A — use `GET` / list lookup before retrying a timed-out `POST` | **7 to 14 days** (longer than Stripe v1) |
+| **Payload Mismatch** | Blocks request and returns error if params differ | Rejects with `BAD_REQUEST` error | Prevented by checking existing resource state first | Returns error on conflicting payload reuse |
+| **Checkout / Order Expiry** | Checkout Session `expires_at`: **30 min min, 24 hr max** (default 24 hr) | Orders API anchors amount (`created` -> `attempted` -> `paid`); supports order expiry | Open checkouts and links expire; create a new transaction after expiry | Configurable payment session expiry (up to **24 hr**) |
+| **Late Auth / Async Payment** | Webhooks: `checkout.session.async_payment_succeeded`, `.async_payment_failed`, `.expired` | Polls bank up to **72 hours** for late auth; auto-refunds if order is closed or resolved | Multiple payment attempts attach to one `Transaction`; once `completed`, cannot charge again | Async webhooks with `pspReference`; auto-cancel or refund on expired inventory |
+| **Webhook Dedup Anchor** | `event.id` (`evt_...`) | `X-Razorpay-Event-Id` / `payment.id` | `event_id` (`evt_...`) | `pspReference` + `eventCode` |
+
+### Provider-Specific Flows and Caveats
+
+- **Stripe:** In current API versions, a Checkout Session creates the `PaymentIntent` only when the customer submits the page. Because `expires_at` has a **30-minute minimum**, use your own 5-minute Redis hold for movie or flight seats. Verify inventory inside your webhook handler or use manual capture (`capture_method: 'manual'`) and void if the slot expired.
+- **Razorpay:** Always anchor checkout to an `order_id` created on the backend. When a bank lags during OTP or UPI, Razorpay initially shows the payment as failed (after roughly 10 min) and polls the bank for up to **72 hours**. Subscribe to `payment.authorized` and `order.paid` so late debits fulfill the order or trigger an auto-refund.
+- **Paddle Billing:** Paddle separates `Transaction` (tax, total, items) from `Payment` (each card attempt). Do **not** blindly retry a timed-out `POST /transactions` request because Paddle does not accept a client `Idempotency-Key` header. First call `GET` / list to verify whether the transaction already exists, and deduplicate all webhooks on `event_id`.
+- **Adyen:** Send a UUID in `idempotency-key` on every `POST /payments`, `/captures`, and `/refunds` call. Adyen retains keys for 7 to 14 days, which safely covers weekend retries and dead-letter queue replays.
+
+---
+
+## 13. Pitfalls, Staff-Level Harness Grill & Cheat Matrix
 
 ### Critical Pitfalls & Anti-Patterns
 
@@ -479,6 +791,8 @@ flowchart TD
 - **Anti-Pattern:** Checking `idempotency_key` with a `SELECT` before `INSERT` -> **Remedy:** Insert the key atomically with `ON CONFLICT DO NOTHING` in `IN_PROGRESS` state before calling the gateway.
 - **Anti-Pattern:** Fulfilling orders from frontend redirect URLs -> **Remedy:** Wait for a constant-time `HMAC-SHA256` verified webhook or server-side `GET /status` check.
 - **Anti-Pattern:** Updating a single `balance` integer on a merchant account at 10K+ TPS -> **Remedy:** Use an append-only double-entry ledger and shard hot settlement accounts across 64+ sub-accounts.
+- **Anti-Pattern:** Releasing a seat hold immediately when `beforeunload` fires -> **Remedy:** Keep the `IN_PAYMENT` lease until the server grace window expires or the PSP confirms failure.
+- **Anti-Pattern:** Enforcing the 5-minute countdown only in React/JS -> **Remedy:** Gate payment admission with the server clock (`NOW() < hold_expires_at`).
 
 ### Staff-Level "Harness Grill"
 
@@ -494,12 +808,33 @@ flowchart TD
 
 **Answer:** Gateways use **Network Tokens** (Visa VTS / Mastercard MDES) or **Account Updater (VAU/ABU)**. When an issuer replaces a card, it pushes the update to the scheme, which refreshes the Network Token or stored PAN automatically.
 
+#### Q4: The same user opens the same seat in two tabs and clicks "Pay" in both. What happens?
+
+**Answer:** On one browser profile, `BroadcastChannel` and `navigator.locks` warn Tab B immediately. Across incognito or two devices, the backend enforces a partial `UNIQUE` index on `slot_id` and `order_id` where status is `IN_PAYMENT` or `CONFIRMED`. One request proceeds to the PSP, and the second returns `409 Conflict` or redirects to the live status screen.
+
+#### Q5: The hold timer shows 5:00 minutes. The user clicks "Continue" at 4:58, and the bank takes 8 seconds. Do you sell the seat?
+
+**Answer:** No, if the request reaches the server before `hold_expires_at`. The server atomically moves the slot from `HELD` to `IN_PAYMENT` and grants a single capped grace window (for example, +120 s). If bank approval arrives inside the grace window, the slot commits. If approval arrives after the seat was re-sold, the server issues an automatic void or refund.
+
+#### Q6: Why must the server not cancel a payment when a user closes the tab?
+
+**Answer:** Closing the tab or switching to a UPI app does not abort the bank authorization already in flight. Canceling the order risks releasing the seat while the bank debits the account. Keep the order in `IN_PAYMENT`, wait for the HMAC-verified webhook or status poll, and deliver the ticket by email or SMS.
+
+#### Q7: A `POST /transactions` call to Paddle times out. Why must you not blindly retry it?
+
+**Answer:** Paddle Billing does not accept a client-supplied `Idempotency-Key` header on arbitrary `POST` calls. The timed-out request may have succeeded on Paddle's servers. Run a `GET` or list lookup first to detect the created transaction before issuing a new `POST`.
+
 ### Summary Cheat Matrix
 
-| Engineering Problem              | Recommended Pattern                                     | Fallback / Safety Net                              |
-| :------------------------------- | :------------------------------------------------------ | :------------------------------------------------- |
-| **PCI-DSS Scope Reduction**      | Gateway Hosted Iframes + CSP/SRI + Token Vault          | Never log raw PAN or CVV2 in app logs.             |
-| **Concurrent Clicks & Timeouts** | Atomic `IN_PROGRESS` Idempotency Lock + `PENDING` state | Async webhook + `GET /status` reconciliation cron. |
-| **Order Fulfillment Trust**      | Constant-time `HMAC-SHA256` + 5-min replay window       | Never fulfill orders from frontend redirect URLs.  |
-| **Financial Accuracy at Scale**  | Append-only Double-Entry Ledger + Sharded Hot Accounts  | Daily T+1 settlement file reconciliation.          |
-| **Recurring Card Churn**         | Network Tokens (VTS/MDES) + MIT + Account Updater       | Smart Dunning retries on Soft Declines (`51`).     |
+| Engineering Problem              | Recommended Pattern                                         | Fallback / Safety Net                              |
+| :------------------------------- | :---------------------------------------------------------- | :------------------------------------------------- |
+| **PCI-DSS Scope Reduction**      | Gateway Hosted Iframes + CSP/SRI + Token Vault              | Never log raw PAN or CVV2 in app logs.             |
+| **Concurrent Clicks & Timeouts** | Atomic `IN_PROGRESS` Idempotency Lock + payload SHA-256     | Async webhook + `GET /status` reconciliation cron. |
+| **Hot Seat / Slot Locking**      | Hybrid: Redis Lua lease (`SET NX EX`) + SQL `FOR UPDATE`    | Fencing `lock_version` + partial `UNIQUE` index.   |
+| **Same User, Multiple Tabs**     | `BroadcastChannel` + `navigator.locks` (UX only)            | Server-side single active `order_id` per slot.     |
+| **4:58 Timer Click Race**        | Server clock admission gate + one-time `IN_PAYMENT` grace   | Late auth auto-void / auto-refund if slot is lost. |
+| **Closed Tab / Dropped Network** | Decoupled BE execution + webhook (`event_id` dedup)         | Delayed polling worker (30 s, 2 m, 10 m) + email.  |
+| **Paddle Timed-Out `POST`**      | `GET` / list lookup before retry (no client key header)     | Deduplicate webhooks on `event_id`.                |
+| **Order Fulfillment Trust**      | Constant-time `HMAC-SHA256` + 5-min replay window           | Never fulfill orders from frontend redirect URLs.  |
+| **Financial Accuracy at Scale**  | Append-only Double-Entry Ledger + Sharded Hot Accounts      | Daily T+1 settlement file reconciliation.          |
+| **Recurring Card Churn**         | Network Tokens (VTS/MDES) + MIT + Account Updater           | Smart Dunning retries on Soft Declines (`51`).     |

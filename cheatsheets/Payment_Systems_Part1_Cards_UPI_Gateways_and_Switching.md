@@ -287,6 +287,9 @@ flowchart TD
    - **PCI-SSC:** Audits and enforces PCI-DSS v4.0 rules for storing and transmitting card data.
    - **NPCI / Visa / Mastercard:** Manage network uptime, BIN tables, interchange rates, and dispute arbitration.
 
+> [!TIP]
+> **Idempotency, Expiry & Duplicate Payments:** For how Stripe, Razorpay, Paddle, and Adyen handle idempotency keys, checkout expiry, and late authorizations, see [Part 2, Section 12](Payment_Systems_Part2_Engineering_Security_and_Operations.md#12-duplicate-payment-defense--third-party-providers-stripe-razorpay-paddle-adyen).
+
 ---
 
 ## 7. Dual-Message vs Single-Message & ATM Cash Withdrawals

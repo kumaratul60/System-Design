@@ -64,7 +64,7 @@ For in-depth references, code blocks, and architectural choices, explore the cat
 
 - 🛡️ **[Security Architecture Interview Grill](Security_Architect.md)**: SDE-1 to Staff/Architect security concepts, OAuth2/OIDC, CSRF/XSS, CSP, IDOR, Zero Trust, and secure system design.
 - 💳 **[Payment Systems Part 1: Cards, UPI, Gateways & Switching](Payment_Systems_Part1_Cards_UPI_Gateways_and_Switching.md)**: How Cards (Magstripe, EMV, NFC), UPI (NPCI), Payment Gateways (Stripe, Razorpay), Merchants of Record (Paddle, Cleverbridge), Orchestrators (Juspay), Verifone POS, ATMs, and Vouchers work behind the scenes.
-- 💳 **[Payment Systems Part 2: Engineering, Security & Operations](Payment_Systems_Part2_Engineering_Security_and_Operations.md)**: PAN/BIN/CVV anatomy, Frontend Hosted Fields & UPI checkout, Backend idempotency & double-entry ledgers, 3DS2, chargebacks, STIP/offline SAF, and Auto-Debit mandates (Card MIT & UPI AutoPay).
+- 💳 **[Payment Systems Part 2: Engineering, Security & Operations](Payment_Systems_Part2_Engineering_Security_and_Operations.md)**: PAN/BIN/CVV anatomy, Frontend Hosted Fields & UPI checkout, Backend idempotency & double-entry ledgers, slot locking (optimistic, pessimistic, multi-tab), disconnect & 4:58 timer races, provider idempotency (Stripe, Razorpay, Paddle, Adyen), 3DS2, chargebacks, STIP/offline SAF, and Auto-Debit mandates.
 
 ### 🛠️ Quality Engineering, Tooling & Interview Preparation
 
